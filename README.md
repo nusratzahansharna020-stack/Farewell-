@@ -48,6 +48,22 @@ A serverless deployment is only suitable as a smoke test as-is: **SQLite under `
 - WhatsApp uses the official WhatsApp Business Cloud API, a phone-number ID, access token, and an approved message template. The sample adapter expects a business template with a body parameter. Adjust the provider payload to the exact approved template placeholders before production use.
 - Never add `.env`, database files, tokens, student exports, or backups to source control.
 
+## PostgreSQL / Supabase deployment
+
+- Run `scripts/supabase_schema.sql` once in the Supabase SQL Editor (idempotent, no `DROP`/`DELETE`), or run `alembic upgrade head`.
+- Set `DATABASE_URL` to the Supabase connection string (`postgresql://...?sslmode=require`). On serverless hosts use the **transaction pooler** string: `app/db.py` uses `NullPool` plus `prepare_threshold=None` so pgbouncer-safe connections do not leak or collide.
+- Migration `0002_payments_roles` is guarded (it inspects existing tables/columns first), so applying it to a database already prepared by the SQL script is a no-op.
+- RLS is enabled on every table with no policies: the app connects as the table owner and works normally, while the public `anon` key cannot read student data through PostgREST.
+
+## Admin roles and payments
+
+Five roles are enforced by the backend (`app/permissions.py`), not by hiding buttons:
+`super_admin` (all), `admin` (all except managing administrators), `payment_manager` (payments and reports), `registration_manager` (registrations, seats, departments), `viewer` (read-only).
+
+- **Payment method ≠ verification.** The channel a student used (`payment_method_id`) is stored separately from who verified the payment and when (`payment_verified_by`, `payment_verified_at`). Submitting a Transaction ID never verifies a payment.
+- **Append-only ledger.** `payments` records every submission, verification, rejection and refund. Verification updates the status/verifier of the submitted row; a refund is a new negative row; the original amount and transaction reference are never rewritten.
+- Payment channels are managed from the dashboard (`/api/admin/payment-methods`); the six default channels are seeded once and never overwritten.
+
 ## Database migrations and backup
 
 The initial Alembic revision is additive and uses `checkfirst`; its downgrade intentionally does not drop tables. The application startup also uses SQLAlchemy `create_all` (creates missing objects only) for convenient local setup. For controlled production releases:

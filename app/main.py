@@ -1,7 +1,7 @@
 import os, re, json, csv, io, secrets, logging, time
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Optional
 from fastapi import FastAPI, Request, Depends, HTTPException, Response, UploadFile, File
 from fastapi.responses import HTMLResponse, JSONResponse, StreamingResponse
@@ -10,10 +10,11 @@ from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import select, func, or_
 from starlette.middleware.sessions import SessionMiddleware
 from .db import Base, engine, SessionLocal
-from .models import Admin, Department, Registration, Setting, AuditLog, NotificationLog
+from .models import Admin, Department, PaymentMethod, Payment, Registration, Setting, AuditLog, NotificationLog, DEFAULT_PAYMENT_METHODS
 from .security import hash_password, verify_password, csrf_token
 from .notifications import dispatch, render, DEFAULT_TEMPLATE
 from .paths import INDEX_HTML, STATIC_DIR, UPLOAD_DIR, ensure_dir
+from .permissions import P, ROLES, has_permission, permissions_for, require, role_summary
 
 logging.basicConfig(level=logging.INFO)
 log=logging.getLogger("farewell")
@@ -45,6 +46,7 @@ def admin_user(request: Request, db: Session=Depends(get_db)):
     if not aid: raise HTTPException(401,"Admin sign-in required")
     user=db.get(Admin,aid)
     if not user: request.session.clear(); raise HTTPException(401,"Session expired")
+    if not getattr(user,"active",True): request.session.clear(); raise HTTPException(403,"This account has been disabled")
     return user
 
 def require_csrf(request: Request):
@@ -58,6 +60,8 @@ def initialize():
     with SessionLocal() as db:
         if db.query(Setting).count()==0:
             db.add_all([Setting(key=k,value=v) for k,v in BASE_SETTINGS.items()])
+        if db.query(PaymentMethod).count()==0:
+            db.add_all([PaymentMethod(code=code,display_name=name,account_type=account_type,display_order=order) for code,name,account_type,order in DEFAULT_PAYMENT_METHODS])
         if db.query(Admin).count()==0:
             username=os.getenv("ADMIN_USERNAME","admin")
             password=os.getenv("ADMIN_PASSWORD") or secrets.token_urlsafe(15)
@@ -84,8 +88,9 @@ def health(): return {"status":"ok"}
 @app.get("/api/public-config")
 def public_config(db: Session=Depends(get_db)):
     settings={r.key:r.value for r in db.query(Setting).all()}
-    depts=[{"id":d.id,"name":d.name} for d in db.query(Department).filter_by(active=True).order_by(Department.name).all()]
-    return {"settings":{k:settings.get(k,v) for k,v in BASE_SETTINGS.items() if k!="approval_template"},"departments":depts,"session":"2022-2023"}
+    depts=[{"id":d.id,"name":d.name,"code":d.code or ""} for d in db.query(Department).filter_by(active=True).order_by(Department.display_order,Department.name).all()]
+    methods=[method_json(m,public=True) for m in db.query(PaymentMethod).filter(PaymentMethod.active==True).order_by(PaymentMethod.display_order,PaymentMethod.id).all()]
+    return {"settings":{k:settings.get(k,v) for k,v in BASE_SETTINGS.items() if k!="approval_template"},"departments":depts,"payment_methods":methods,"session":"2022-2023"}
 
 RATE={}
 def limited(key, max_hits=8, window=3600):
@@ -122,20 +127,29 @@ def register(request: Request, payload: dict, db: Session=Depends(get_db)):
     try: fee=Decimal(settings.get("registration_fee") or "0")
     except InvalidOperation: raise HTTPException(500,"Configured registration fee must be a valid amount")
     if fee < 0: raise HTTPException(500,"Configured registration fee cannot be negative")
-    reg=Registration(registration_id="FAR-"+secrets.token_hex(5).upper(),student_name=name,registration_number=regno,session="2022-2023",student_id=sid,department_id=dept.id,transaction_id=tx,payment_amount=fee,email=email,mobile=mobile,consent=True)
-    db.add(reg)
+    method=None
+    requested_method=str(payload.get("payment_method") or "").strip().lower()
+    if requested_method:
+        method=db.query(PaymentMethod).filter(func.lower(PaymentMethod.code)==requested_method).first()
+        if not method or not method.active: raise HTTPException(422,"Select an available payment method")
+    reg=Registration(registration_id="FAR-"+secrets.token_hex(5).upper(),student_name=name,registration_number=regno,session="2022-2023",student_id=sid,department_id=dept.id,transaction_id=tx,payment_amount=fee,payment_method_id=method.id if method else None,email=email,mobile=mobile,consent=True)
+    db.add(reg); db.flush()
+    # Ledger row only: submitting a Transaction ID never verifies a payment.
+    db.add(Payment(registration_id=reg.id,payment_method_id=method.id if method else None,transaction_id=tx,amount=fee,status="Pending Verification",kind="payment",note="Submitted by student"))
     try: db.commit()
     except Exception:
         db.rollback(); raise HTTPException(409,"A duplicate registration or Transaction ID was submitted")
-    return {"message":"Registration submitted. It is pending payment verification and committee approval.","registration_id":reg.registration_id,"registration_status":reg.registration_status,"payment_status":reg.payment_status}
+    return {"message":"Registration submitted. It is pending payment verification and committee approval.","registration_id":reg.registration_id,"registration_status":reg.registration_status,"payment_status":reg.payment_status,"payment_method":method.code if method else None}
 
 @app.post("/api/admin/login")
 def login(request: Request, payload: dict, response: Response, db: Session=Depends(get_db)):
     limited("login:"+(request.client.host if request.client else "unknown"),12,900)
     user=db.query(Admin).filter_by(username=str(payload.get("username",""))).first()
     if not user or not verify_password(str(payload.get("password","")),user.password_hash): raise HTTPException(401,"Invalid username or password")
+    if not getattr(user,"active",True): raise HTTPException(403,"This account has been disabled")
+    user.last_login_at=datetime.now(timezone.utc); db.commit()
     request.session.clear(); request.session["admin_id"]=user.id; request.session["csrf"]=csrf_token()
-    return {"username":user.username,"role":user.role,"csrf":request.session["csrf"]}
+    return {"username":user.username,"role":user.role,"permissions":sorted(permissions_for(user.role)),"csrf":request.session["csrf"]}
 
 @app.post("/api/admin/logout")
 def logout(request: Request, _: bool=Depends(require_csrf), user: Admin=Depends(admin_user)):
@@ -153,14 +167,14 @@ def change_password(payload: dict, db: Session=Depends(get_db), user: Admin=Depe
 def me(user: Admin=Depends(admin_user),request: Request=None): return {"username":user.username,"role":user.role,"csrf":request.session.get("csrf")}
 
 @app.get("/api/admin/summary")
-def summary(db: Session=Depends(get_db), user: Admin=Depends(admin_user)):
+def summary(db: Session=Depends(get_db), user: Admin=Depends(require(P["registrations_view"]))):
     count=lambda **kw: db.query(Registration).filter_by(**kw).count()
     depts=db.query(Department.name,func.count(Registration.id)).outerjoin(Registration,Registration.department_id==Department.id).group_by(Department.id).all()
     amount=float(db.query(func.coalesce(func.sum(Registration.payment_amount),0)).filter(Registration.payment_status=="Approved").scalar() or 0)
     return {"total":db.query(Registration).count(),"pending":count(registration_status="Pending"),"approved":count(registration_status="Approved"),"rejected":count(registration_status="Rejected"),"verified_payments":count(payment_status="Approved"),"collected_amount":amount,"department_counts":[{"department":n,"count":c} for n,c in depts]}
 
 @app.get("/api/admin/registrations")
-def registrations(search: str="", department: str="", session: str="", payment_status: str="", registration_status: str="", page: int=1, per_page: int=25, db: Session=Depends(get_db), user: Admin=Depends(admin_user)):
+def registrations(search: str="", department: str="", session: str="", payment_status: str="", registration_status: str="", page: int=1, per_page: int=25, db: Session=Depends(get_db), user: Admin=Depends(require(P["registrations_view"]))):
     q=db.query(Registration).options(joinedload(Registration.department))
     if search:
         term=f"%{search.strip()}%"; q=q.filter(or_(Registration.student_name.ilike(term),Registration.registration_number.ilike(term),Registration.student_id.ilike(term),Registration.transaction_id.ilike(term),Registration.registration_id.ilike(term)))
@@ -172,17 +186,17 @@ def registrations(search: str="", department: str="", session: str="", payment_s
     return {"total":total,"page":page,"items":[reg_json(r) for r in rows]}
 
 def reg_json(r):
-    return {"id":r.id,"registration_id":r.registration_id,"student_name":r.student_name,"registration_number":r.registration_number,"session":r.session,"student_id":r.student_id,"department":r.department.name if r.department else "","department_id":r.department_id,"transaction_id":r.transaction_id,"payment_amount":float(r.payment_amount or 0),"email":r.email,"mobile":r.mobile,"consent":r.consent,"registration_status":r.registration_status,"payment_status":r.payment_status,"rejection_reason":r.rejection_reason,"payment_rejection_reason":r.payment_rejection_reason,"seat_number":r.seat_number,"benefits":json.loads(r.benefits or "[]"),"created_at":r.created_at.isoformat() if r.created_at else "","approved_at":r.approved_at.isoformat() if r.approved_at else ""}
+    return {"id":r.id,"registration_id":r.registration_id,"student_name":r.student_name,"registration_number":r.registration_number,"session":r.session,"student_id":r.student_id,"department":r.department.name if r.department else "","department_id":r.department_id,"transaction_id":r.transaction_id,"payment_amount":float(r.payment_amount or 0),"payment_method_id":r.payment_method_id,"payment_method":r.payment_method.display_name if r.payment_method else "","payment_verified_at":r.payment_verified_at.isoformat() if r.payment_verified_at else "","refunded_amount":float(r.refunded_amount or 0),"email":r.email,"mobile":r.mobile,"consent":r.consent,"registration_status":r.registration_status,"payment_status":r.payment_status,"rejection_reason":r.rejection_reason,"payment_rejection_reason":r.payment_rejection_reason,"seat_number":r.seat_number,"benefits":json.loads(r.benefits or "[]"),"created_at":r.created_at.isoformat() if r.created_at else "","approved_at":r.approved_at.isoformat() if r.approved_at else ""}
 
 @app.get("/api/admin/registrations/{rid}")
-def detail(rid: int, db: Session=Depends(get_db), user: Admin=Depends(admin_user)):
+def detail(rid: int, db: Session=Depends(get_db), user: Admin=Depends(require(P["registrations_view"]))):
     r=db.query(Registration).options(joinedload(Registration.department)).filter_by(id=rid).first()
     if not r: raise HTTPException(404,"Registration not found")
     logs=db.query(NotificationLog).filter_by(registration_id=rid).order_by(NotificationLog.created_at.desc()).all()
     return {**reg_json(r),"approved_by":db.get(Admin,r.approved_by).username if r.approved_by and db.get(Admin,r.approved_by) else "","notifications":[{"id":n.id,"channel":n.channel,"kind":n.kind,"status":n.status,"recipient":n.recipient,"error":n.error,"attempt_count":n.attempt_count,"created_at":n.created_at.isoformat()} for n in logs]}
 
 @app.patch("/api/admin/registrations/{rid}")
-def edit_registration(rid: int,payload: dict,request: Request, db: Session=Depends(get_db), user: Admin=Depends(admin_user), _: bool=Depends(require_csrf)):
+def edit_registration(rid: int,payload: dict,request: Request, db: Session=Depends(get_db), user: Admin=Depends(require(P["registrations_edit"])), _: bool=Depends(require_csrf)):
     r=db.get(Registration,rid)
     if not r: raise HTTPException(404,"Registration not found")
     allowed={"student_name","registration_number","student_id","transaction_id","email","mobile","department_id","benefits"}
@@ -202,14 +216,33 @@ def edit_registration(rid: int,payload: dict,request: Request, db: Session=Depen
     return reg_json(db.query(Registration).options(joinedload(Registration.department)).filter_by(id=rid).first())
 
 @app.post("/api/admin/registrations/{rid}/payment")
-def payment(rid: int,payload: dict,db: Session=Depends(get_db),user: Admin=Depends(admin_user),_: bool=Depends(require_csrf)):
+def payment(rid: int,payload: dict,db: Session=Depends(get_db),user: Admin=Depends(require(P["payments_verify"])),_: bool=Depends(require_csrf)):
     r=db.get(Registration,rid)
     if not r: raise HTTPException(404,"Registration not found")
     status=payload.get("status")
     if status not in ["Approved","Rejected","Verification Required","Pending Verification"]: raise HTTPException(422,"Invalid payment status")
     if status=="Rejected" and not str(payload.get("reason","")).strip(): raise HTTPException(422,"A rejection reason is required")
     old=r.payment_status; r.payment_status=status; r.payment_rejection_reason=str(payload.get("reason",""))[:1000] if status in ["Rejected","Verification Required"] else None
-    audit(db,user.id,"payment_status_changed","registration",r.id,f"{old} -> {status}; {r.payment_rejection_reason or ''}")
+    method_code=str(payload.get("payment_method") or "").strip().lower()
+    if method_code:
+        method=db.query(PaymentMethod).filter(func.lower(PaymentMethod.code)==method_code).first()
+        if not method: raise HTTPException(422,"Unknown payment method")
+        r.payment_method_id=method.id
+    # Mirror the workflow onto the append-only ledger; the amount and transaction
+    # reference of the submitted payment are never rewritten.
+    ledger=db.query(Payment).filter(Payment.registration_id==r.id,Payment.kind=="payment").order_by(Payment.id.desc()).first()
+    if ledger:
+        ledger.status=status
+        if method_code: ledger.payment_method_id=r.payment_method_id
+        if status=="Approved":
+            ledger.verified_by=user.id; ledger.verified_at=datetime.now(timezone.utc)
+            r.payment_verified_by=user.id; r.payment_verified_at=ledger.verified_at
+        else:
+            ledger.verified_by=None; ledger.verified_at=None
+            r.payment_verified_by=None; r.payment_verified_at=None
+    elif status=="Approved":
+        r.payment_verified_by=user.id; r.payment_verified_at=datetime.now(timezone.utc)
+    audit(db,user.id,"payment_status_changed","registration",r.id,f"{old} -> {status}; method={r.payment_method_id}; {r.payment_rejection_reason or ''}")
     if status in {"Rejected","Verification Required"}:
         kind="payment_rejected" if status=="Rejected" else "payment_correction"
         for channel in ("email","whatsapp"):
@@ -218,7 +251,7 @@ def payment(rid: int,payload: dict,db: Session=Depends(get_db),user: Admin=Depen
     db.commit(); return {"payment_status":r.payment_status}
 
 @app.post("/api/admin/registrations/{rid}/decision")
-def decision(rid: int,payload: dict,db: Session=Depends(get_db),user: Admin=Depends(admin_user),_: bool=Depends(require_csrf)):
+def decision(rid: int,payload: dict,db: Session=Depends(get_db),user: Admin=Depends(require(P["registrations_decide"])),_: bool=Depends(require_csrf)):
     r=db.query(Registration).options(joinedload(Registration.department)).filter_by(id=rid).with_for_update().first()
     if not r: raise HTTPException(404,"Registration not found")
     status=payload.get("status")
@@ -257,7 +290,7 @@ def next_seat(db):
     raise HTTPException(409,"All configured seats have been allocated")
 
 @app.post("/api/admin/registrations/{rid}/seat")
-def assign_seat(rid:int,payload:dict,db:Session=Depends(get_db),user:Admin=Depends(admin_user),_:bool=Depends(require_csrf)):
+def assign_seat(rid:int,payload:dict,db:Session=Depends(get_db),user:Admin=Depends(require(P["seats_manage"])),_:bool=Depends(require_csrf)):
     r=db.get(Registration,rid)
     if not r: raise HTTPException(404,"Registration not found")
     seat=str(payload.get("seat_number") or "").strip().upper()
@@ -273,14 +306,14 @@ def assign_seat(rid:int,payload:dict,db:Session=Depends(get_db),user:Admin=Depen
     return {"seat_number":seat}
 
 @app.get("/api/admin/seats")
-def seats(unallocated:bool=False,search:str="",db:Session=Depends(get_db),user:Admin=Depends(admin_user)):
+def seats(unallocated:bool=False,search:str="",db:Session=Depends(get_db),user:Admin=Depends(require(P["registrations_view"]))):
     q=db.query(Registration).options(joinedload(Registration.department))
     if unallocated: q=q.filter(Registration.seat_number.is_(None),Registration.registration_status=="Approved")
     if search: q=q.filter(or_(Registration.seat_number.ilike(f"%{search}%"),Registration.student_name.ilike(f"%{search}%")))
     return [reg_json(r) for r in q.order_by(Registration.seat_number,Registration.student_name).all()]
 
 @app.post("/api/admin/upload-banner")
-async def upload_banner(file: UploadFile=File(...),db:Session=Depends(get_db),user:Admin=Depends(admin_user),_:bool=Depends(require_csrf)):
+async def upload_banner(file: UploadFile=File(...),db:Session=Depends(get_db),user:Admin=Depends(require(P["content_edit"])),_:bool=Depends(require_csrf)):
     allowed={"image/jpeg":(".jpg",b"\xff\xd8\xff"),"image/png":(".png",b"\x89PNG\r\n\x1a\n"),"image/webp":(".webp",None)}
     if file.content_type not in allowed: raise HTTPException(415,"Upload a JPEG, PNG, or WebP image")
     data=await file.read(5*1024*1024+1)
@@ -311,11 +344,11 @@ async def upload_banner(file: UploadFile=File(...),db:Session=Depends(get_db),us
     return {"url":url}
 
 @app.get("/api/admin/settings")
-def get_settings(db:Session=Depends(get_db),user:Admin=Depends(admin_user)):
+def get_settings(db:Session=Depends(get_db),user:Admin=Depends(require(P["settings_edit"]))):
     values={s.key:s.value for s in db.query(Setting).all()}; return {**BASE_SETTINGS,**values}
 
 @app.patch("/api/admin/settings")
-def update_settings(payload:dict,db:Session=Depends(get_db),user:Admin=Depends(admin_user),_:bool=Depends(require_csrf)):
+def update_settings(payload:dict,db:Session=Depends(get_db),user:Admin=Depends(require(P["settings_edit"])),_:bool=Depends(require_csrf)):
     allowed=set(BASE_SETTINGS)
     for k,v in payload.items():
         if k not in allowed: continue
@@ -326,18 +359,18 @@ def update_settings(payload:dict,db:Session=Depends(get_db),user:Admin=Depends(a
     db.commit(); return {**BASE_SETTINGS,**{s.key:s.value for s in db.query(Setting).all()}}
 
 @app.get("/api/admin/departments")
-def get_departments(db:Session=Depends(get_db),user:Admin=Depends(admin_user)):
+def get_departments(db:Session=Depends(get_db),user:Admin=Depends(require(P["registrations_view"]))):
     return [{"id":d.id,"name":d.name,"active":d.active} for d in db.query(Department).order_by(Department.name).all()]
 
 @app.post("/api/admin/departments")
-def add_department(payload:dict,db:Session=Depends(get_db),user:Admin=Depends(admin_user),_:bool=Depends(require_csrf)):
+def add_department(payload:dict,db:Session=Depends(get_db),user:Admin=Depends(require(P["departments_manage"])),_:bool=Depends(require_csrf)):
     name=str(payload.get("name","")).strip()
     if not name or len(name)>120: raise HTTPException(422,"Department name required (max 120 chars)")
     if db.query(Department).filter(func.lower(Department.name)==name.lower()).first(): raise HTTPException(409,"Department already exists")
     d=Department(name=name); db.add(d); audit(db,user.id,"department_added","department",name); db.commit(); return {"id":d.id,"name":d.name,"active":d.active}
 
 @app.patch("/api/admin/departments/{did}")
-def edit_department(did:int,payload:dict,db:Session=Depends(get_db),user:Admin=Depends(admin_user),_:bool=Depends(require_csrf)):
+def edit_department(did:int,payload:dict,db:Session=Depends(get_db),user:Admin=Depends(require(P["departments_manage"])),_:bool=Depends(require_csrf)):
     d=db.get(Department,did)
     if not d: raise HTTPException(404,"Department not found")
     if "name" in payload: d.name=str(payload["name"]).strip()
@@ -345,12 +378,12 @@ def edit_department(did:int,payload:dict,db:Session=Depends(get_db),user:Admin=D
     audit(db,user.id,"department_updated","department",did); db.commit(); return {"id":d.id,"name":d.name,"active":d.active}
 
 @app.get("/api/admin/notifications")
-def notifications(db:Session=Depends(get_db),user:Admin=Depends(admin_user)):
+def notifications(db:Session=Depends(get_db),user:Admin=Depends(require(P["notifications_manage"]))):
     rows=db.query(NotificationLog).order_by(NotificationLog.created_at.desc()).limit(500).all()
     return [{"id":n.id,"registration_id":n.registration_id,"student":db.get(Registration,n.registration_id).student_name if db.get(Registration,n.registration_id) else "","channel":n.channel,"kind":n.kind,"status":n.status,"recipient":n.recipient,"error":n.error,"attempt_count":n.attempt_count,"created_at":n.created_at.isoformat()} for n in rows]
 
 @app.post("/api/admin/notifications/{nid}/retry")
-def retry_notification(nid:int,db:Session=Depends(get_db),user:Admin=Depends(admin_user),_:bool=Depends(require_csrf)):
+def retry_notification(nid:int,db:Session=Depends(get_db),user:Admin=Depends(require(P["notifications_manage"])),_:bool=Depends(require_csrf)):
     n=db.get(NotificationLog,nid)
     if not n: raise HTTPException(404,"Notification not found")
     r=db.query(Registration).options(joinedload(Registration.department)).filter_by(id=n.registration_id).first()
@@ -365,11 +398,11 @@ def retry_notification(nid:int,db:Session=Depends(get_db),user:Admin=Depends(adm
     return {"status":target.status,"error":target.error}
 
 @app.get("/api/admin/audit")
-def audit_list(db:Session=Depends(get_db),user:Admin=Depends(admin_user)):
+def audit_list(db:Session=Depends(get_db),user:Admin=Depends(require(P["audit_view"]))):
     return [{"id":a.id,"admin":db.get(Admin,a.admin_id).username if a.admin_id and db.get(Admin,a.admin_id) else "system","action":a.action,"entity_type":a.entity_type,"entity_id":a.entity_id,"details":a.details,"created_at":a.created_at.isoformat()} for a in db.query(AuditLog).order_by(AuditLog.created_at.desc()).limit(300).all()]
 
 @app.get("/api/admin/export")
-def export(format:str="csv",status:str="",department:str="",view:str="all",db:Session=Depends(get_db),user:Admin=Depends(admin_user)):
+def export(format:str="csv",status:str="",department:str="",view:str="all",db:Session=Depends(get_db),user:Admin=Depends(require(P["registrations_view"]))):
     q=db.query(Registration).options(joinedload(Registration.department))
     if status: q=q.filter(Registration.registration_status==status)
     if department: q=q.join(Department).filter(Department.name==department)
@@ -389,7 +422,124 @@ def export(format:str="csv",status:str="",department:str="",view:str="all",db:Se
     return StreamingResponse(iter([out.getvalue()]),media_type="text/csv",headers={"Content-Disposition":"attachment; filename=registrations.csv"})
 
 @app.get("/api/admin/template-preview/{rid}")
-def template_preview(rid:int,db:Session=Depends(get_db),user:Admin=Depends(admin_user)):
+def template_preview(rid:int,db:Session=Depends(get_db),user:Admin=Depends(require(P["notifications_manage"]))):
     r=db.query(Registration).options(joinedload(Registration.department)).filter_by(id=rid).first()
     if not r: raise HTTPException(404,"Registration not found")
     return {"message":render(db,r)}
+
+# ---------------------------------------------------------------------------
+# Payment methods (§3): the committee configures channels without code changes.
+# ---------------------------------------------------------------------------
+
+def method_json(m: PaymentMethod, public: bool = False) -> dict:
+    data = {"id": m.id, "code": m.code, "display_name": m.display_name, "account_type": m.account_type,
+            "instructions": m.instructions, "logo_url": m.logo_url, "active": m.active, "display_order": m.display_order}
+    if public:
+        # Public visitors need the number to pay, never the audit details.
+        data.update({"account_number": m.account_number, "account_name": m.account_name})
+    else:
+        data.update({"account_number": m.account_number, "account_name": m.account_name,
+                     "created_at": m.created_at.isoformat() if m.created_at else "",
+                     "updated_at": m.updated_at.isoformat() if m.updated_at else ""})
+    return data
+
+@app.get("/api/payment-methods")
+def public_payment_methods(db: Session = Depends(get_db)):
+    rows = db.query(PaymentMethod).filter(PaymentMethod.active == True).order_by(PaymentMethod.display_order, PaymentMethod.id).all()
+    return [method_json(m, public=True) for m in rows]
+
+@app.get("/api/admin/payment-methods")
+def list_payment_methods(db: Session = Depends(get_db), user: Admin = Depends(require(P["payments_view"]))):
+    rows = db.query(PaymentMethod).order_by(PaymentMethod.display_order, PaymentMethod.id).all()
+    return [method_json(m) for m in rows]
+
+@app.post("/api/admin/payment-methods")
+def create_payment_method(payload: dict, db: Session = Depends(get_db),
+                          user: Admin = Depends(require(P["payments_configure"])), _: bool = Depends(require_csrf)):
+    code = str(payload.get("code") or "").strip().lower()
+    name = str(payload.get("display_name") or "").strip()
+    if not re.fullmatch(r"[a-z0-9_]{2,30}", code): raise HTTPException(422, "Use a code such as bkash or bank_transfer")
+    if len(name) < 2 or len(name) > 80: raise HTTPException(422, "A display name of 2-80 characters is required")
+    if db.query(PaymentMethod).filter(func.lower(PaymentMethod.code) == code).first(): raise HTTPException(409, "That payment method code already exists")
+    method = PaymentMethod(code=code, display_name=name,
+                           account_number=str(payload.get("account_number") or "")[:60],
+                           account_name=str(payload.get("account_name") or "")[:120],
+                           account_type=str(payload.get("account_type") or "Personal")[:30],
+                           instructions=str(payload.get("instructions") or "")[:4000],
+                           logo_url=str(payload.get("logo_url") or "")[:300],
+                           active=bool(payload.get("active", True)),
+                           display_order=int(payload.get("display_order") or 0))
+    db.add(method); db.flush()
+    audit(db, user.id, "payment_method_created", "payment_method", method.id, f"{code} / {name}")
+    db.commit()
+    return method_json(method)
+
+@app.patch("/api/admin/payment-methods/{mid}")
+def update_payment_method(mid: int, payload: dict, db: Session = Depends(get_db),
+                          user: Admin = Depends(require(P["payments_configure"])), _: bool = Depends(require_csrf)):
+    method = db.get(PaymentMethod, mid)
+    if not method: raise HTTPException(404, "Payment method not found")
+    before = method_json(method)
+    editable = {"display_name": 80, "account_number": 60, "account_name": 120, "account_type": 30, "instructions": 4000, "logo_url": 300}
+    for field, limit in editable.items():
+        if field in payload: setattr(method, field, str(payload[field] or "")[:limit])
+    if "active" in payload: method.active = bool(payload["active"])
+    if "display_order" in payload: method.display_order = int(payload["display_order"] or 0)
+    after = method_json(method)
+    changed = {k: [before.get(k), after.get(k)] for k in after if before.get(k) != after.get(k)}
+    audit(db, user.id, "payment_method_updated", "payment_method", method.id, json.dumps(changed)[:4000])
+    db.commit()
+    return after
+
+@app.get("/api/admin/payments")
+def payments_list(method: str = "", status: str = "", kind: str = "", date_from: str = "", date_to: str = "",
+                  page: int = 1, per_page: int = 25, db: Session = Depends(get_db),
+                  user: Admin = Depends(require(P["payments_view"]))):
+    q = db.query(Payment).join(Registration, Payment.registration_id == Registration.id)
+    if method: q = q.join(PaymentMethod, Payment.payment_method_id == PaymentMethod.id).filter(PaymentMethod.code == method.lower())
+    if status: q = q.filter(Payment.status == status)
+    if kind: q = q.filter(Payment.kind == kind)
+    if date_from: q = q.filter(Payment.created_at >= datetime.fromisoformat(date_from[:10]))
+    if date_to: q = q.filter(Payment.created_at < datetime.fromisoformat(date_to[:10]) + timedelta(days=1))
+    total = q.count()
+    rows = q.order_by(Payment.created_at.desc()).offset(max(page - 1, 0) * per_page).limit(min(per_page, 100)).all()
+    methods = {m.id: m for m in db.query(PaymentMethod).all()}
+    admins = {a.id: a.username for a in db.query(Admin).all()}
+    regs = {r.id: r for r in db.query(Registration).options(joinedload(Registration.department))
+            .filter(Registration.id.in_([p.registration_id for p in rows])).all()} if rows else {}
+    items = []
+    for p in rows:
+        reg = regs.get(p.registration_id); m = methods.get(p.payment_method_id)
+        items.append({"id": p.id, "registration_id": p.registration_id,
+                      "student_name": reg.student_name if reg else "", "registration_number": reg.registration_number if reg else "",
+                      "department": reg.department.name if reg and reg.department else "",
+                      "method": m.code if m else "", "method_name": m.display_name if m else "",
+                      "transaction_id": p.transaction_id, "amount": float(p.amount or 0), "status": p.status, "kind": p.kind,
+                      "verified_by": admins.get(p.verified_by, ""), "verified_at": p.verified_at.isoformat() if p.verified_at else "",
+                      "created_at": p.created_at.isoformat() if p.created_at else ""})
+    return {"total": total, "page": page, "per_page": per_page, "items": items}
+
+@app.post("/api/admin/registrations/{rid}/refund")
+def refund(rid: int, payload: dict, db: Session = Depends(get_db),
+           user: Admin = Depends(require(P["payments_refund"])), _: bool = Depends(require_csrf)):
+    r = db.get(Registration, rid)
+    if not r: raise HTTPException(404, "Registration not found")
+    try: amount = Decimal(str(payload.get("amount")))
+    except (InvalidOperation, TypeError): raise HTTPException(422, "Enter a valid refund amount")
+    reason = str(payload.get("reason") or "").strip()
+    if amount <= 0: raise HTTPException(422, "Refund amount must be greater than zero")
+    if not reason: raise HTTPException(422, "A refund reason is required")
+    paid = Decimal(str(r.payment_amount or 0)); already = Decimal(str(r.refunded_amount or 0))
+    if amount > paid - already: raise HTTPException(422, "Refund exceeds the verified amount for this registration")
+    entry = Payment(registration_id=r.id, payment_method_id=r.payment_method_id, transaction_id=r.transaction_id,
+                    amount=-amount, status="Refunded", kind="refund", verified_by=user.id,
+                    verified_at=datetime.now(timezone.utc), note=reason[:1000])
+    db.add(entry); db.flush()
+    r.refunded_amount = already + amount
+    audit(db, user.id, "refund_recorded", "registration", r.id, f"{amount} for {reason[:500]}")
+    db.commit()
+    return {"refund_id": entry.id, "refunded_amount": float(r.refunded_amount), "note": reason}
+
+@app.get("/api/admin/roles")
+def roles(user: Admin = Depends(require(P["admins_manage"]))):
+    return {"roles": list(ROLES), "matrix": role_summary()}
