@@ -51,7 +51,9 @@ A serverless deployment is only suitable as a smoke test as-is: **SQLite under `
 ## PostgreSQL / Supabase deployment
 
 - Run `scripts/supabase_schema.sql` once in the Supabase SQL Editor (idempotent, no `DROP`/`DELETE`), or run `alembic upgrade head`.
-- Set `DATABASE_URL` to the Supabase connection string (`postgresql://...?sslmode=require`). On serverless hosts use the **transaction pooler** string: `app/db.py` uses `NullPool` plus `prepare_threshold=None` so pgbouncer-safe connections do not leak or collide.
+- Set `DATABASE_URL` to the Supabase connection string (`postgresql://...?sslmode=require`), or — preferred on hosted platforms — set `DATABASE_HOST`, `DATABASE_USER`, `DATABASE_PORT`, `DATABASE_PASSWORD`, `DATABASE_NAME` and `DATABASE_SSLMODE`. The separate values take precedence and are assembled safely, so a password containing `@ # : / ? %` needs no percent-encoding.
+  Supabase pooler example: `DATABASE_HOST=aws-0-<region>.pooler.supabase.com`, `DATABASE_USER=postgres.<project-ref>`, `DATABASE_PORT=6543`, `DATABASE_SSLMODE=require`.
+- On serverless hosts use the **transaction pooler** (port 6543): `app/db.py` uses `NullPool` plus `prepare_threshold=None` so pgbouncer-safe connections do not leak or collide.
 - Migration `0002_payments_roles` is guarded (it inspects existing tables/columns first), so applying it to a database already prepared by the SQL script is a no-op.
 - RLS is enabled on every table with no policies: the app connects as the table owner and works normally, while the public `anon` key cannot read student data through PostgREST.
 

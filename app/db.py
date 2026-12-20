@@ -4,6 +4,7 @@ import tempfile
 from dotenv import load_dotenv
 load_dotenv()
 from sqlalchemy import create_engine
+from sqlalchemy.engine import URL
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
 from sqlalchemy.pool import NullPool
 from .paths import SERVERLESS
@@ -16,19 +17,49 @@ def _default_database_url() -> str:
 
     On Vercel/Lambda the working directory is read-only, so the default file
     lives in the temporary directory instead. That directory is ephemeral and
-    not shared between instances: set DATABASE_URL to PostgreSQL for anything
-    beyond a smoke test.
+    not shared between instances: set a PostgreSQL URL for anything beyond a
+    smoke test.
     """
     if SERVERLESS:
         return "sqlite:///" + os.path.join(tempfile.gettempdir(), "farewell.db")
     return "sqlite:///./farewell.db"
 
 
-DATABASE_URL = os.getenv("DATABASE_URL") or _default_database_url()
-if DATABASE_URL.startswith("postgres://"):
-    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg://", 1)
-elif DATABASE_URL.startswith("postgresql://"):
-    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg://", 1)
+def _url_from_parts() -> str | None:
+    """Build the URL from separate values so the password never needs escaping.
+
+    A database password containing ``@ : / ? # %`` cannot be dropped into a URL
+    without percent-encoding, and a mis-encoded DATABASE_URL is one of the most
+    common deployment failures. When DATABASE_HOST and DATABASE_PASSWORD are
+    present they win over DATABASE_URL (Supabase pooler example:
+    DATABASE_HOST=aws-0-eu-west-1.pooler.supabase.com,
+    DATABASE_USER=postgres.<project-ref>, DATABASE_PORT=6543, DATABASE_PASSWORD=...).
+    """
+    host = os.getenv("DATABASE_HOST")
+    password = os.getenv("DATABASE_PASSWORD")
+    if not host or not password:
+        return None
+    return URL.create(
+        "postgresql+psycopg",
+        username=os.getenv("DATABASE_USER") or "postgres",
+        password=password,
+        host=host,
+        port=int(os.getenv("DATABASE_PORT") or 5432),
+        database=os.getenv("DATABASE_NAME") or "postgres",
+        query={"sslmode": os.getenv("DATABASE_SSLMODE") or "require"},
+    ).render_as_string(hide_password=False)
+
+
+def _database_url() -> str:
+    configured = _url_from_parts() or (os.getenv("DATABASE_URL") or "").strip() or _default_database_url()
+    if configured.startswith("postgres://"):
+        configured = configured.replace("postgres://", "postgresql+psycopg://", 1)
+    elif configured.startswith("postgresql://"):
+        configured = configured.replace("postgresql://", "postgresql+psycopg://", 1)
+    return configured
+
+
+DATABASE_URL = _database_url()
 
 connect_args = {}
 engine_options = {"pool_pre_ping": True}
@@ -37,7 +68,7 @@ if DATABASE_URL.startswith("sqlite"):
     connect_args = {"check_same_thread": False}
     if SERVERLESS:
         log.warning("Serverless deployment is using ephemeral SQLite at %s. Data is lost on every cold start; "
-                    "set DATABASE_URL to a PostgreSQL instance for real use.", DATABASE_URL)
+                    "set DATABASE_URL (or DATABASE_HOST/DATABASE_PASSWORD) to a PostgreSQL instance.", DATABASE_URL)
 else:
     # PostgreSQL (Supabase, Neon, RDS, ...). Supabase/pgbouncer in transaction mode does
     # not support session-level prepared statements, and a serverless function must not
