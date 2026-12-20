@@ -23,7 +23,7 @@ cp .env.example .env
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Open `http://localhost:8000`. `.env` is loaded automatically. Committee sign-in uses `ADMIN_USERNAME` and `ADMIN_PASSWORD` from `.env` on first startup. Existing admin credentials are never changed by startup. If no admin password is configured on an empty database, a one-time random bootstrap password is written to the server log; set a proper password in `.env` before first startup instead.
+Open `http://localhost:8000`. `.env` is loaded automatically. The committee dashboard is reachable at **`/admin`** (a bookmarkable deep link that opens the sign-in panel) or from the "Committee sign in" button on the public page — both serve the same single-page app. Committee sign-in uses `ADMIN_USERNAME` and `ADMIN_PASSWORD` from `.env` on first startup. Existing admin credentials are never changed by startup. If no admin password is configured on an empty database, a one-time random bootstrap password is written to the server log; set a proper password in `.env` before first startup instead.
 
 ### Docker deployment
 
