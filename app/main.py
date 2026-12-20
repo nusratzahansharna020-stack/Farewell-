@@ -13,6 +13,7 @@ from .db import Base, engine, SessionLocal
 from .models import Admin, Department, Registration, Setting, AuditLog, NotificationLog
 from .security import hash_password, verify_password, csrf_token
 from .notifications import dispatch, render, DEFAULT_TEMPLATE
+from .paths import INDEX_HTML, STATIC_DIR, UPLOAD_DIR, ensure_dir
 
 logging.basicConfig(level=logging.INFO)
 log=logging.getLogger("farewell")
@@ -22,10 +23,12 @@ if os.getenv("APP_ENV","development").lower()=="production":
     if not _session_secret or len(_session_secret)<32: raise RuntimeError("Production requires SESSION_SECRET with at least 32 characters")
     if os.getenv("COOKIE_SECURE","false").lower()!="true": raise RuntimeError("Production requires COOKIE_SECURE=true")
 app.add_middleware(SessionMiddleware, secret_key=_session_secret or secrets.token_urlsafe(32), https_only=os.getenv("COOKIE_SECURE","false").lower()=="true", same_site="lax", session_cookie="farewell_session", max_age=60*60*8)
-app.mount("/static",StaticFiles(directory="app/static"),name="static")
-UPLOAD_DIR=os.getenv("UPLOAD_DIR","uploads")
-os.makedirs(UPLOAD_DIR,exist_ok=True)
-app.mount("/uploads",StaticFiles(directory=UPLOAD_DIR),name="uploads")
+app.mount("/static",StaticFiles(directory=STATIC_DIR),name="static")
+# Serverless filesystems are read-only; UPLOAD_DIR falls back to the writable temp
+# directory there. Never raise at import time because of the filesystem.
+if not ensure_dir(UPLOAD_DIR):
+    log.warning("Upload directory %s is not writable; banner uploads will be unavailable",UPLOAD_DIR)
+app.mount("/uploads",StaticFiles(directory=UPLOAD_DIR,check_dir=False),name="uploads")
 
 BASE_SETTINGS={"event_name":"University Annual Farewell Ceremony","event_description":"Celebrate the graduating session together.","event_date":"","event_time":"","event_end_time":"","event_venue":"","venue_address":"","registration_start":"","registration_deadline":"","bkash_number":"","registration_fee":"","payment_type":"Send Money","payment_instructions":"Pay the registration fee via bKash, then submit the Transaction ID. Keep your transaction details. Never share your PIN or OTP.","whatsapp_group_link":"","event_banner_url":"","seat_prefixes":"A,B","seat_start":"1","seats_per_prefix":"50","approval_template":DEFAULT_TEMPLATE,"benefit_options":"Farewell Crest / Souvenir,Food Package,Gift Items,Event Kit,Certificate,Photography Access"}
 
@@ -64,11 +67,16 @@ def initialize():
         db.commit()
 
 @app.on_event("startup")
-def startup(): initialize()
+def startup():
+    try:
+        initialize()
+    except Exception:
+        log.exception("Database initialisation failed. Check DATABASE_URL and filesystem permissions; "
+                      "pages that need the database will return errors until this is fixed.")
 
 @app.get("/",response_class=HTMLResponse)
 def home():
-    with open("app/static/index.html",encoding="utf8") as f: return f.read()
+    with open(INDEX_HTML,encoding="utf8") as f: return f.read()
 
 @app.get("/health")
 def health(): return {"status":"ok"}
@@ -288,8 +296,14 @@ async def upload_banner(file: UploadFile=File(...),db:Session=Depends(get_db),us
     except HTTPException: raise
     except Exception: raise HTTPException(415,"The uploaded file is not a valid image")
     filename=secrets.token_hex(16)+ext
+    if not ensure_dir(UPLOAD_DIR):
+        raise HTTPException(503,"File storage is not writable on this server")
     path=os.path.join(UPLOAD_DIR,filename)
-    with open(path,"xb") as out: out.write(data)
+    try:
+        with open(path,"xb") as out: out.write(data)
+    except OSError:
+        log.exception("Could not write upload to %s",UPLOAD_DIR)
+        raise HTTPException(503,"The file could not be stored")
     url=f"/uploads/{filename}"; row=db.get(Setting,"event_banner_url")
     if row: row.value=url
     else: db.add(Setting(key="event_banner_url",value=url))

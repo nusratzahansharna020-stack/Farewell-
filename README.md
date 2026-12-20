@@ -29,6 +29,17 @@ Open `http://localhost:8000`. `.env` is loaded automatically. Committee sign-in 
 
 `Dockerfile` and `docker-compose.yml` provide an app + PostgreSQL deployment. Copy `.env.example` to `.env`, set a strong URL-safe `POSTGRES_PASSWORD`, a unique 32+ character `SESSION_SECRET`, `COOKIE_SECURE=true`, `APP_ENV=production`, and a strong initial `ADMIN_PASSWORD`, then run `docker compose up --build -d`. Put a TLS reverse proxy in front of port 8000; do not expose the database port publicly. Take a PostgreSQL backup before upgrades.
 
+### Serverless deployment (Vercel, AWS Lambda, Cloud Run)
+
+Serverless platforms mount the code bundle **read-only** and give the process only an ephemeral temporary directory. The app therefore:
+
+- resolves the static files and the upload directory relative to the package, not the working directory, so it imports from any cwd;
+- uses `/tmp` (via `UPLOAD_DIR` default) when a serverless runtime is detected, and never raises at import time if a directory cannot be created — a warning is logged and only banner uploads are disabled;
+- places a SQLite fallback database under `/tmp` instead of the read-only working directory;
+- logs database initialisation failures instead of crashing the request handler for every page.
+
+A serverless deployment is only suitable as a smoke test as-is: **SQLite under `/tmp` and uploaded files are lost on every cold start and are not shared between instances.** For real registrations set `DATABASE_URL` to PostgreSQL and point `UPLOAD_DIR`/banner storage to persistent object storage, or deploy with the Docker/PostgreSQL setup above. Set `SESSION_SECRET` (32+ characters), `ADMIN_PASSWORD`, and `COOKIE_SECURE=true` as platform environment variables — without a fixed `SESSION_SECRET` every instance would generate its own, invalidating admin sessions. Never commit `.env` or a database file; both are covered by `.gitignore`.
+
 ### Configuration
 
 - `DATABASE_URL=sqlite:///./farewell.db` for local use. Example PostgreSQL URL: `postgresql+psycopg://farewell_user:...@db-host/farewell`.
