@@ -1,1 +1,83 @@
-# Farewell-
+# University Annual Farewell Registration & Management System
+
+A responsive FastAPI + SQLAlchemy app with a public student form and an authenticated committee dashboard. SQLite is used for local development; set `DATABASE_URL` to PostgreSQL for a multi-user production deployment. The app deliberately does **not** auto-verify bKash payments.
+
+## Stack and current scope
+
+- Python 3.11+ / FastAPI / SQLAlchemy 2 / Alembic
+- Vanilla responsive frontend (served same-origin by FastAPI)
+- SQLite local; PostgreSQL supported through `DATABASE_URL`
+- Passwords stored using PBKDF2-HMAC-SHA256; signed HttpOnly session cookie and CSRF token for admin write operations
+- Registration and Transaction ID uniqueness enforced in application and relational database
+- Audited admin edits and decisions, manual payment review, seat uniqueness, CSV/XLSX exports
+- SMTP email and official WhatsApp Cloud API adapters; provider credentials are server-side environment variables. Unconfigured channels remain pending, failures are recorded, and retries are available.
+
+## Local setup
+
+```bash
+python -m venv .venv
+source .venv/bin/activate             # Windows: .venv\\Scripts\\activate
+pip install -r requirements.txt
+cp .env.example .env
+# Edit SESSION_SECRET and ADMIN_PASSWORD (use a long, unique password).
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+```
+
+Open `http://localhost:8000`. `.env` is loaded automatically. Committee sign-in uses `ADMIN_USERNAME` and `ADMIN_PASSWORD` from `.env` on first startup. Existing admin credentials are never changed by startup. If no admin password is configured on an empty database, a one-time random bootstrap password is written to the server log; set a proper password in `.env` before first startup instead.
+
+### Docker deployment
+
+`Dockerfile` and `docker-compose.yml` provide an app + PostgreSQL deployment. Copy `.env.example` to `.env`, set a strong URL-safe `POSTGRES_PASSWORD`, a unique 32+ character `SESSION_SECRET`, `COOKIE_SECURE=true`, `APP_ENV=production`, and a strong initial `ADMIN_PASSWORD`, then run `docker compose up --build -d`. Put a TLS reverse proxy in front of port 8000; do not expose the database port publicly. Take a PostgreSQL backup before upgrades.
+
+### Configuration
+
+- `DATABASE_URL=sqlite:///./farewell.db` for local use. Example PostgreSQL URL: `postgresql+psycopg://farewell_user:...@db-host/farewell`.
+- Configure event dates, fee, bKash instructions, departments, seat prefixes, benefits and templates in the dashboard.
+- Email delivery requires SMTP host/from and (if applicable) SMTP credentials.
+- WhatsApp uses the official WhatsApp Business Cloud API, a phone-number ID, access token, and an approved message template. The sample adapter expects a business template with a body parameter. Adjust the provider payload to the exact approved template placeholders before production use.
+- Never add `.env`, database files, tokens, student exports, or backups to source control.
+
+## Database migrations and backup
+
+The initial Alembic revision is additive and uses `checkfirst`; its downgrade intentionally does not drop tables. The application startup also uses SQLAlchemy `create_all` (creates missing objects only) for convenient local setup. For controlled production releases:
+
+```bash
+# Back up PostgreSQL first (example)
+pg_dump "$DATABASE_URL" --format=custom --file="farewell-$(date +%F-%H%M).dump"
+# Then apply tracked migration
+alembic upgrade head
+```
+
+For SQLite, stop the app and copy `farewell.db` to a protected backup location before schema changes. Restore using a tested database-specific recovery procedure. Never treat an untested backup as recoverable.
+
+## Security/deployment checklist
+
+1. Use PostgreSQL, TLS at the reverse proxy, `COOKIE_SECURE=true`, a unique 32+ character `SESSION_SECRET`, and a strong admin password.
+2. Restrict dashboard access at the network layer if required; provision SMTP/Meta credentials via a secrets manager.
+3. Use HTTPS and configure trusted proxy headers/rate limiting at the ingress. The built-in registration/login rate limits are process-local and reset on restart; use a shared limiter such as Redis before horizontal scaling.
+4. Limit database and exported-file access; student email/mobile and transaction identifiers are sensitive personal data. Define retention, access, and backup policies with the university.
+5. Configure official provider templates/consent wording and test to committee-owned recipients. Provider acceptance is shown as `sent`; actual delivery/read receipts are not currently consumed.
+6. Reconcile bKash transactions manually in the official merchant or transaction portal. No payment API credentials are assumed.
+
+## Workflow
+
+1. Student submits valid required fields, fixed session `2022-2023`, active department, Bangladeshi mobile, and consent. Response provides a unique `FAR-…` ID. Payment and registration start pending.
+2. Admin reviews the submitted transaction in bKash and explicitly sets payment `Approved` (or rejected/verification required with a reason).
+3. Registration approval is blocked until payment is approved. Approval generates a unique seat if absent, records admin/time, and creates idempotent notification attempts for consented email/WhatsApp.
+4. Missing integrations produce `pending`; errors produce `failed`; admin can retry. Provider acceptance is tracked and duplicate automatic attempts are prevented.
+
+## Tests
+
+Install the app dependencies plus `pytest` and `httpx`, then run `python -m pytest -q`. The workflow test exercises public registration, fixed-session and duplicate guards, pending-by-default payment, approval blocking before verification, manual payment approval, seat allocation, approval notifications remaining pending without providers, exports, repeated approval idempotency, and seat collision rejection. This test uses a separate disposable SQLite database.
+
+## API outline
+
+- Public: `GET /api/public-config`, `POST /api/register`
+- Admin: `POST /api/admin/login`, `/logout`, `/me`, `/summary`, `/registrations`, `/registrations/{id}`, payment/decision/seat routes, settings, departments, notifications/retry, audit, exports, and `/health`.
+- Admin endpoints require the signed session. Admin mutation endpoints require `X-CSRF-Token` from login/me.
+
+## Known production hardening items
+
+- This implementation provides one initial administrator role; fine-grained multi-role permissions, password reset/MFA, shared rate limiting, provider delivery webhooks, upload validation for an event poster, and a formal institutional retention/consent policy are deployment follow-ups.
+- Email/WhatsApp integrations need real provider sandbox credentials, approved templates and end-to-end testing; no credentials are included.
+- Database-level migrations for future revisions should be reviewed and additive. Never use the no-op downgrade as a rollback strategy.
