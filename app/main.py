@@ -65,7 +65,9 @@ def initialize():
         if db.query(Admin).count()==0:
             username=os.getenv("ADMIN_USERNAME","admin")
             password=os.getenv("ADMIN_PASSWORD") or secrets.token_urlsafe(15)
-            db.add(Admin(username=username,password_hash=hash_password(password),role="admin"))
+            # The first account on a fresh installation owns the system, so it needs
+            # every permission (managing other administrators included).
+            db.add(Admin(username=username,password_hash=hash_password(password),role="super_admin"))
             db.flush()
             log.warning("BOOTSTRAP ADMIN created username=%s password=%s — change/configure this immediately",username,password)
         db.commit()
