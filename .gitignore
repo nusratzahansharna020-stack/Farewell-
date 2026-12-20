@@ -12,6 +12,7 @@
 *.sqlite3
 *.dump
 *.sql
+!scripts/supabase_schema.sql
 
 # Uploaded / private files
 uploads/
