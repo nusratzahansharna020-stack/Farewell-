@@ -84,6 +84,11 @@ def startup():
 def home():
     with open(INDEX_HTML,encoding="utf8") as f: return f.read()
 
+@app.get("/admin",response_class=HTMLResponse)
+def admin_page():
+    """Deep link that serves the same single page app and opens the sign-in panel."""
+    with open(INDEX_HTML,encoding="utf8") as f: return f.read()
+
 @app.get("/health")
 def health(): return {"status":"ok"}
 
