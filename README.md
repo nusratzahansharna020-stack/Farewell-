@@ -2,6 +2,11 @@
 
 A responsive FastAPI + SQLAlchemy app with a public student form and an authenticated committee dashboard. SQLite is used for local development; set `DATABASE_URL` to PostgreSQL for a multi-user production deployment. The app deliberately does **not** auto-verify bKash payments.
 
+## Live deployment
+
+- Student portal: <https://farewell-delta-ten.vercel.app>
+- Committee sign-in: <https://farewell-delta-ten.vercel.app/admin> (`/committee` opens the same panel; nothing on the public page links to it)
+
 ## Stack and current scope
 
 - Python 3.11+ / FastAPI / SQLAlchemy 2 / Alembic
@@ -98,11 +103,33 @@ The public page opens with a single field: the student's registration number. No
 4. **Approved** — reopening the registration number shows the *Approved* badge and unlocks **Download invitation card**, a printable PNG (Tongi Govt. College — বার্ষিক বিদায় সংবর্ধনা অনুষ্ঠান ২০২২–২০২৩, name, registration number, student ID, department, session, seat and an APPROVED seal).
 5. **Pending / Rejected** — the card endpoint answers `403` and no download button is rendered, so an unapproved card cannot be produced by calling the API directly.
 6. **Seat / serial number** — assigned automatically when the committee approves (never typed by hand), stored on `registrations.seat_number` and returned unchanged on every later read, so a re-downloaded pass always shows the same number. The `seat_format` setting picks the style: `serial` (default — `01`, `02`, `03`) or `prefix` (`A-01`, `SL-001`, using `seat_prefixes`, `seat_start`, `seats_per_prefix`). Numbers already taken are skipped, and a unique constraint on `registrations.seat_number` makes a duplicate impossible even under concurrent approvals. Existing seats are never renumbered.
-7. **The pass itself** — a business-class boarding pass: emerald/gold/ivory palette, guilloché watermark, dashed perforation with torn notches, main pass plus a tear-off stub showing the serial in large type, the registration id and a **QR code** (generated on our own server with `segno`, encoding `registration_id | registration_number`; no third-party service). The main pass carries the committee's metallic `✓ VERIFIED · APPROVED` badge on the left and a circular **`PAID` seal** — triple gold borders, dotted security ring, arc microtext, the paid amount in Bengali taka (`৳600`, `৳1,200`, …) and a `FEE SETTLED` caption — on the right. Rendered at 2400×1500 and downloadable as PNG, or opened for print/PDF.
-
+7. **The pass itself** — a vintage botanical **boarding pass**, 2400×1500: warm ivory textured ticket with scalloped perforations down the left and right edges, half-circle cut-out notches on the tear line, a dashed perforation splitting the main pass (≈70%) from the tear-off stub (≈30%), and dark sage leaf-and-vine line art in the corners. Type pairs Cormorant Garamond (serif), Jost (sans), Great Vibes (the script title) and Noto Serif Bengali — all bundled in `app/static/fonts`, so the card renders identically offline and inside the preview iframe. The main pass holds the `BOARDING PASS` header and subtitle, a dotted flight path into the script title, and a two-column grid — Date, Destination/Venue (+ room), Passenger, Department, Session, Reg. No., Student ID on the left; Check-in, Boarding/Program start, Dress code on the right — with a circular postal stamp (`APPROVED`, the approval date, `PAID • ৳600`) cancelled across the perforation. The stub repeats the event date in a dotted box (month / big day / year / weekday / boarding time), the seat or serial in large type, the registration id, the RSVP contacts, a **QR code** (generated on our own server with `segno`, encoding `registration_id | registration_number`) and a Code-128-style barcode. Every figure is fitted to its slot, so long names, venues or amounts shrink instead of spilling. Downloadable as PNG or opened for print/PDF.
 The card data is served by `GET /api/student/card/{registration_number}` only while `registration_status == "Approved"`; the PNG itself is drawn in the browser so no extra server dependency is needed. Status always comes from the registration row, so a profile can never claim approval the committee did not grant.
 
-The seal's amount comes from the same endpoint in a `payment` block: the verified `payments` ledger row first, then `registrations.payment_amount` (the fee captured at submission), then the configured `registration_fee`, then a `৳600` default. Refunds are netted out — a partially refunded registration prints the remaining amount, and a fully refunded one falls back to a `PAYMENT PENDING` ring instead of a paid seal.
+The stamp's amount comes from the same endpoint in a `payment` block. An amount typed into the admin panel's **Boarding pass** settings (`card_paid_amount`) wins — the committee may charge a fee the ledger does not show — and it also replaces the ledger for refund netting, so a refund never silently rewrites a hand-set figure. Otherwise the order is: the verified `payments` ledger row → `registrations.payment_amount` (the fee captured at submission) → the configured `registration_fee` → a `৳600` default. Partial refunds are netted out; a fully refunded registration prints `PAYMENT PENDING` instead of a paid stamp.
+
+## Boarding pass settings (committee only)
+
+Admin → **Boarding pass** (`/admin`, sidebar item *🎟 Boarding pass*) edits everything printed on the ticket. Values live in `system_settings` and are read on every card request, so a save changes every already-approved student's pass on the next view or download — no code change, no re-approval.
+
+| Field | Setting key | Printed as |
+| --- | --- | --- |
+| Ticket header | `ticket_header` | Top-right `BOARDING PASS` |
+| Ticket subtitle | `ticket_subtitle` | Under the header |
+| Event title (EN) | `event_title_en` | Script title (falls back to `event_name`) |
+| Event title (BN) | `event_title_bn` | Bengali line under the script title |
+| Event date | `event_date` | `DATE` on the pass and the stub's date box |
+| Event day | `event_day` | Weekday line (`SATURDAY`; blank derives it from the date) |
+| Check-in time | `checkin_time` | `CHECK-IN TIME` |
+| Boarding / start | `boarding_time` | `BOARDING / PROGRAM START` and the stub's boarding line (falls back to `event_time`) |
+| Destination / venue | `event_venue` | `DESTINATION / VENUE` |
+| Room number | `venue_room` | Second line under the venue |
+| Dress code | `dress_code` | `DRESS CODE` |
+| Paid amount | `card_paid_amount` | `PAID • ৳…` on the postal stamp (blank = ledger, default `৳600`) |
+| RSVP contacts | `rsvp_contacts` | Stub `RSVP · CONTACTS` block |
+| Footer / notice | `card_footer_note` | Notice line above the ticket microline |
+
+RSVP contacts are one per line as `Name | 01712345678` (a dash, en dash or `·` also works, and a bare name is kept), four at most. Empty optional fields fall back to sensible defaults (`Formal / Traditional` dress code, the standard entrance notice, the event's own start time) rather than printing blanks.
 
 ## Workflow
 

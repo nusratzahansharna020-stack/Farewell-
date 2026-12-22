@@ -453,12 +453,140 @@ def test_a_refunded_registration_is_not_stamped_as_fully_paid(client):
     assert refunded["paid"] is False, "a fully refunded registration must not show a PAID seal"
 
 
-def test_the_card_renderer_draws_the_paid_seal(client):
+def test_the_card_renderer_draws_the_boarding_pass(client):
+    """The invitation card is the vintage botanical boarding pass, drawn on canvas."""
     page = client.get("/").text
-    assert "function drawPaidSeal(" in page
-    assert "function bdtAmount(" in page
-    assert "'PAYMENT RECEIVED'" in page or "PAYMENT RECEIVED" in page
-    assert "drawPaidSeal(x, CARD_SPLIT" in page
-    # The stub stays untouched: seat, registration id, QR and barcode still drawn.
-    for token in ("SEAT / SERIAL NO.", "REGISTRATION ID", "SCAN AT ENTRANCE", "barcode"):
-        assert token in page
+    # Ticket geometry: scalloped edges, tear-off notches and the perforated divider.
+    for helper in ("function cardTicketPath(", "function cardSprig(", "function drawPostalStamp(",
+                   "function spacedCenter(", "function arcTextBottom(", "function fitFont(",
+                   "function bdtAmount(", "function cardFileName("):
+        assert helper in page, helper
+    # Main pass fields.
+    for token in ("'Date'", "'Destination / Venue'", "'Passenger'", "'Check-in Time'",
+                  "'Boarding / Program Start'", "'Dress Code'", "'Registration ID'"):
+        assert token in page, token
+    # Stub: seat/serial, RSVP block, QR and barcode.
+    for token in ("Seat / Serial No.", "'RSVP · Contacts'", "SCAN AT ENTRANCE", "barcode"):
+        assert token in page, token
+    # The postal stamp carries the approval wordmark and the paid amount.
+    assert "'APPROVED'" in page
+    assert "'PAID'" in page and "'৳'" in page
+    # Both download paths exist and stay wired to the card builder.
+    assert "async function downloadInvitation(" in page
+    assert "async function printInvitation(" in page
+
+
+def test_the_card_carries_every_boarding_pass_setting(client):
+    """Ticket header, times, venue room, dress code and footer all come from settings."""
+    values = {
+        "ticket_header": "BOARDING PASS",
+        "ticket_subtitle": "FAREWELL CEREMONY • FIRST CLASS TICKET",
+        "event_title_en": "Farewell Ceremony",
+        "event_day": "SATURDAY",
+        "checkin_time": "09:30",
+        "boarding_time": "10:45",
+        "venue_room": "Room 407",
+        "dress_code": "Formal Saree / Panjabi",
+        "card_footer_note": "Gates close 15 minutes before the programme.",
+        "rsvp_contacts": "Nusrat Jahan | 01712345678\nOmar Faruk - 01898765432",
+    }
+    for key, value in values.items():
+        _set_setting(key, value)
+    try:
+        headers = login(client)
+        dept = department_id(client, headers)
+        card = _approved_card(client, "9050/22", headers, dept, "PORTAL-TXN-80", "PORTAL-ID-80")
+        event = card["event"]
+        for key, value in values.items():
+            if key == "rsvp_contacts":
+                continue
+            assert event[key] == value, key
+        assert event["boarding_time"] == "10:45"
+        assert event["rsvp"] == [
+            {"name": "Nusrat Jahan", "phone": "01712345678"},
+            {"name": "Omar Faruk", "phone": "01898765432"},
+        ]
+    finally:
+        for key, value in values.items():
+            _set_setting(key, "")
+
+
+def test_a_changed_setting_reaches_an_already_approved_card(client):
+    """Saving new values must update existing passes on the next view or download."""
+    headers = login(client)
+    dept = department_id(client, headers)
+    _approved_card(client, "9051/22", headers, dept, "PORTAL-TXN-81", "PORTAL-ID-81")
+    before = client.get("/api/student/card/9051/22").json()["event"]["ticket_subtitle"]
+    _set_setting("ticket_subtitle", "FAREWELL 2022-2023 • ADMIT ONE")
+    try:
+        after = client.get("/api/student/card/9051/22").json()["event"]["ticket_subtitle"]
+        assert after == "FAREWELL 2022-2023 • ADMIT ONE"
+        assert after != before
+    finally:
+        _set_setting("ticket_subtitle", "")
+
+
+def test_rsvp_lines_are_parsed_and_capped_at_four():
+    from app.main import parse_rsvp
+
+    assert parse_rsvp("") == []
+    assert parse_rsvp(None) == []
+    assert parse_rsvp("Nusrat Jahan | 01712345678") == [{"name": "Nusrat Jahan", "phone": "01712345678"}]
+    assert parse_rsvp("Omar Faruk - 01898765432") == [{"name": "Omar Faruk", "phone": "01898765432"}]
+    assert parse_rsvp("Only A Name") == [{"name": "Only A Name", "phone": ""}]
+    parsed = parse_rsvp("\n".join(f"Person {i} | 0170000000{i}" for i in range(6)))
+    assert len(parsed) == 4, "the stub only has room for four contacts"
+    assert parsed[0]["name"] == "Person 0"
+
+
+def test_an_admin_amount_overrides_the_ledger_amount(client):
+    """A figure typed into the boarding-pass settings wins over the recorded payment."""
+    _set_setting("registration_fee", "")
+    headers = login(client)
+    dept = department_id(client, headers)
+    _approved_card(client, "9052/22", headers, dept, "PORTAL-TXN-82", "PORTAL-ID-82")
+    _set_setting("card_paid_amount", "1,250")
+    try:
+        payment = client.get("/api/student/card/9052/22").json()["payment"]
+        assert payment["amount"] == 1250
+        assert payment["source"] == "admin"
+        assert payment["paid"] is True
+    finally:
+        _set_setting("card_paid_amount", "")
+
+
+def test_an_admin_amount_is_not_reduced_by_a_refund(client):
+    """The typed amount replaces the ledger, so a refund does not silently rewrite it."""
+    from app.db import SessionLocal
+    from app.models import Registration
+
+    _set_setting("registration_fee", "")
+    headers = login(client)
+    dept = department_id(client, headers)
+    _approved_card(client, "9053/22", headers, dept, "PORTAL-TXN-83", "PORTAL-ID-83")
+    with SessionLocal() as db:
+        reg = db.query(Registration).filter_by(registration_number="9053/22").one()
+        reg.refunded_amount = 600
+        db.commit()
+    _set_setting("card_paid_amount", "1200")
+    try:
+        payment = client.get("/api/student/card/9053/22").json()["payment"]
+        assert payment["amount"] == 1200
+        assert payment["refunded"] == 0
+        assert payment["source"] == "admin"
+    finally:
+        _set_setting("card_paid_amount", "")
+
+
+def test_a_bad_admin_amount_falls_back_to_the_ledger(client):
+    _set_setting("registration_fee", "")
+    headers = login(client)
+    dept = department_id(client, headers)
+    _approved_card(client, "9054/22", headers, dept, "PORTAL-TXN-84", "PORTAL-ID-84")
+    _set_setting("card_paid_amount", "not-a-number")
+    try:
+        payment = client.get("/api/student/card/9054/22").json()["payment"]
+        assert payment["amount"] == 600
+        assert payment["source"] == "ledger"
+    finally:
+        _set_setting("card_paid_amount", "")
