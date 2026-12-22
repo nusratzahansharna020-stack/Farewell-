@@ -3,21 +3,21 @@
 @media(max-width:850px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.sidebar{width:190px}.adminmain{padding:24px 17px}}@media(max-width:600px){.topbar{height:62px;padding:0 16px}.wrap{padding:20px 14px 40px}.hero{padding:27px 23px;border-radius:18px}.card{padding:19px}.fields,.formgrid{grid-template-columns:1fr}.field.full,.formgrid .field.full{grid-column:auto}.admin.active{display:block}.sidebar{width:100%;display:flex;overflow:auto;padding:9px;gap:3px}.sidebrand,.navlabel{display:none}.navbtn{width:auto;white-space:nowrap;margin:0;padding:9px 11px}.adminmain{padding:20px 14px}.adminhead{align-items:start}.stats{gap:9px}.stat{padding:13px}.stat strong{font-size:23px}.kv{grid-template-columns:1fr}.loginbox{margin:35px auto}.toolbar>*{flex:1}.toolbar input{min-width:0}}
 </style></head><body>
 <header class="topbar"><div class="brand"><div class="brandmark">F</div><div>Farewell <small>Class of 2022–2023</small></div></div><button class="textbtn" id="admin-toggle">Committee sign in ↗</button></header>
-<main class="wrap" id="public-page"><section class="hero"><img id="event-banner" class="event-banner" alt="Farewell event banner"><div class="eyebrow">One last celebration · Together</div><h1 id="hero-title">A day to remember,<br>with everyone who mattered.</h1><p id="hero-description">Register for the University Annual Farewell Ceremony. Complete your payment and keep your transaction ID ready.</p><span class="datepill" id="deadline-pill">Registration for Session 2022–2023</span></section><div class="layout"><section class="card"><span class="tag">Payment details</span><h2 style="margin-top:12px">Before you register</h2><p class="sub">Please make your payment using the details below.</p><div class="paybox"><div class="tiny" id="payment-type">bKash · Send Money</div><div class="pay-number" id="payment-number">Number to be announced</div><div class="amt" id="payment-amount">৳ —</div><p class="instruction" id="payment-instructions">Pay the registration fee via bKash, then submit the Transaction ID. Never share your PIN or OTP.</p></div><div class="notice"><span>ⓘ</span><span>Your registration and payment remain pending until the organizing committee manually verifies your transaction and approves your application.</span></div><p class="tiny" style="margin-top:17px">Registration ID will be generated after successful submission. Please save it for your records.</p></section><section class="card"><h2>Student registration</h2><p class="sub">Enter your details as they appear in university records.</p><div id="register-error" class="errorbox hidden"></div><form id="registration-form"><div class="fields"><div class="field full"><label for="student_name">Student name *</label><input id="student_name" name="student_name" required maxlength="180" placeholder="Your full name"></div><div class="field"><label for="registration_number">Registration number *</label><input id="registration_number" name="registration_number" required placeholder="University registration no."></div><div class="field"><label for="student_id">Student ID card number *</label><input id="student_id" name="student_id" required placeholder="University-issued student ID"></div><div class="field"><label for="session">Session *</label><select id="session" name="session" required><option value="2022-2023">2022–2023</option></select></div><div class="field"><label for="department_id">Department *</label><select id="department_id" name="department_id" required><option value="">Loading departments…</option></select></div><div class="field full"><label for="transaction_id">bKash Transaction ID *</label><input id="transaction_id" name="transaction_id" required autocomplete="off" placeholder="Enter the payment transaction ID"><span class="tiny">We will verify this manually. Never enter a bKash PIN or OTP.</span></div><div class="field"><label for="email">Email address *</label><input id="email" name="email" type="email" required placeholder="name@example.com"></div><div class="field"><label for="mobile">WhatsApp / mobile number *</label><input id="mobile" name="mobile" type="tel" required placeholder="01XXXXXXXXX"><span class="tiny">Bangladeshi mobile format, e.g. 01XXXXXXXXX</span></div></div><label class="consent"><input name="consent" type="checkbox" required><span>I agree to receive registration and event-related updates by email and WhatsApp/mobile.</span></label><button class="primary" id="submit-btn" type="submit">Submit registration →</button><div id="register-success" class="successbox hidden"></div></form></section></div><div class="footer">University Annual Farewell · Organizing Committee</div></main>
-<section class="admin" id="admin-app"><aside class="sidebar"><div class="sidebrand">Farewell Admin</div><div class="navlabel">Workspace</div><button class="navbtn active" data-view="overview">◫ &nbsp;Overview</button><button class="navbtn" data-view="registrations">▤ &nbsp;Registrations</button><button class="navbtn" data-view="seats">⌑ &nbsp;Seat allocation</button><button class="navbtn" data-view="departments">⌂ &nbsp;Departments</button><div class="navlabel">Configuration</div><button class="navbtn" data-view="settings">⚙ &nbsp;Event & payment</button><button class="navbtn" data-view="benefits">✦ &nbsp;Benefits & message</button><button class="navbtn" data-view="notifications">✉ &nbsp;Notifications</button><button class="navbtn" data-view="reports">▥ &nbsp;Reports & exports</button><button class="navbtn" data-view="audit">◷ &nbsp;Audit history</button><button class="navbtn" data-view="profile">◉ &nbsp;Admin profile</button></aside><main class="adminmain"><div class="adminhead"><div><div class="eyebrow" style="color:#73877e">FAREWELL MANAGEMENT</div><h1 id="view-title">Overview</h1></div><div><span class="tiny" id="admin-name"></span> <button class="textbtn" id="logout-btn">Sign out</button></div></div><div id="admin-content"></div></main></section>
+<main class="wrap" id="public-page"><section class="hero"><img id="event-banner" class="event-banner" alt="Farewell event banner"><div class="eyebrow">One last celebration · Together</div><h1 id="hero-title">A day to remember,<br>with everyone who mattered.</h1><p id="hero-description">Register for the University Annual Farewell Ceremony. Complete your payment and keep your transaction ID ready.</p><span class="datepill" id="deadline-pill">Registration for Session 2022–2023</span></section><section class="card" id="entry-card"><span class="tag">Student portal</span><h2 style="margin-top:12px">Enter your registration number</h2><p class="sub">No password, OTP or e-mail verification is needed. Your registration number opens your profile, shows the committee's decision and — once approved — your invitation card.</p><div id="entry-error" class="errorbox hidden"></div><form id="entry-form" autocomplete="off"><div class="field full"><label for="entry-regno">Registration number *</label><input id="entry-regno" name="registration_number" required maxlength="80" autocomplete="off" placeholder="e.g. 1234567"><span class="tiny">Exactly as printed on your university registration card.</span></div><button class="primary" id="entry-btn" type="submit">Continue &rarr;</button></form></section><section class="card hidden" id="status-card"><div id="status-body"></div></section><div class="layout"><section class="card"><span class="tag">Payment details</span><h2 style="margin-top:12px">Before you register</h2><p class="sub">Please make your payment using the details below.</p><div class="paybox"><div class="tiny" id="payment-type">bKash · Send Money</div><div class="pay-number" id="payment-number">Number to be announced</div><div class="amt" id="payment-amount">৳ —</div><p class="instruction" id="payment-instructions">Pay the registration fee via bKash, then submit the Transaction ID. Never share your PIN or OTP.</p></div><div class="notice"><span>ⓘ</span><span>Your registration and payment remain pending until the organizing committee manually verifies your transaction and approves your application.</span></div><p class="tiny" style="margin-top:17px">Registration ID will be generated after successful submission. Please save it for your records.</p></section><section class="card hidden" id="register-card"><h2>Student registration</h2><p class="sub">Enter your details as they appear in university records.</p><div id="register-error" class="errorbox hidden"></div><form id="registration-form"><div class="fields"><div class="field full"><label for="student_name">Student name *</label><input id="student_name" name="student_name" required maxlength="180" placeholder="Your full name"></div><div class="field"><label for="registration_number">Registration number *</label><input id="registration_number" name="registration_number" required readonly placeholder="University registration no."><span class="tiny">Locked to the registration number you entered above.</span></div><div class="field"><label for="student_id">Student ID card number *</label><input id="student_id" name="student_id" required placeholder="University-issued student ID"></div><div class="field"><label for="session">Session *</label><select id="session" name="session" required><option value="2022-2023">2022–2023</option></select></div><div class="field"><label for="department_id">Department *</label><select id="department_id" name="department_id" required><option value="">Loading departments…</option></select></div><div class="field full"><label for="transaction_id">bKash Transaction ID *</label><input id="transaction_id" name="transaction_id" required autocomplete="off" placeholder="Enter the payment transaction ID"><span class="tiny">We will verify this manually. Never enter a bKash PIN or OTP.</span></div><div class="field"><label for="email">Email address *</label><input id="email" name="email" type="email" required placeholder="name@example.com"></div><div class="field"><label for="mobile">WhatsApp / mobile number *</label><input id="mobile" name="mobile" type="tel" required placeholder="01XXXXXXXXX"><span class="tiny">Bangladeshi mobile format, e.g. 01XXXXXXXXX</span></div></div><label class="consent"><input name="consent" type="checkbox" required><span>I agree to receive registration and event-related updates by email and WhatsApp/mobile.</span></label><button class="primary" id="submit-btn" type="submit">Submit registration →</button><div id="register-success" class="successbox hidden"></div></form></section></div><div class="footer">University Annual Farewell · Organizing Committee</div></main>
+<section class="admin" id="admin-app"><aside class="sidebar"><div class="sidebrand">Farewell Admin</div><div class="navlabel">Workspace</div><button class="navbtn active" data-view="overview">◫ &nbsp;Overview</button><button class="navbtn" data-view="registrations">▤ &nbsp;Registrations</button><button class="navbtn" data-view="profiles">☑ &nbsp;Student profiles</button><button class="navbtn" data-view="seats">⌑ &nbsp;Seat allocation</button><button class="navbtn" data-view="departments">⌂ &nbsp;Departments</button><div class="navlabel">Configuration</div><button class="navbtn" data-view="settings">⚙ &nbsp;Event & payment</button><button class="navbtn" data-view="benefits">✦ &nbsp;Benefits & message</button><button class="navbtn" data-view="notifications">✉ &nbsp;Notifications</button><button class="navbtn" data-view="reports">▥ &nbsp;Reports & exports</button><button class="navbtn" data-view="audit">◷ &nbsp;Audit history</button><button class="navbtn" data-view="profile">◉ &nbsp;Admin profile</button></aside><main class="adminmain"><div class="adminhead"><div><div class="eyebrow" style="color:#73877e">FAREWELL MANAGEMENT</div><h1 id="view-title">Overview</h1></div><div><span class="tiny" id="admin-name"></span> <button class="textbtn" id="logout-btn">Sign out</button></div></div><div id="admin-content"></div></main></section>
 <div id="modal-root"></div><div id="toast" class="toast hidden"></div>
 <script>
 let csrf='', currentView='overview', departments=[], registrationPage=1;const $=s=>document.querySelector(s);const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function api(url,opts={}){opts.headers={...(opts.headers||{}),'Content-Type':'application/json'};if(opts.method&&opts.method!=='GET'&&csrf)opts.headers['X-CSRF-Token']=csrf;const r=await fetch(url,opts);let d;try{d=await r.json()}catch{d={}}if(!r.ok)throw new Error(typeof d.detail==='string'?d.detail:(d.detail?.message||JSON.stringify(d.detail||d)));return d}function toast(s){$('#toast').textContent=s;$('#toast').classList.remove('hidden');setTimeout(()=>$('#toast').classList.add('hidden'),3200)}
 async function loadPublic(){try{const c=await api('/api/public-config');const s=c.settings;departments=c.departments;$('#hero-title').textContent=s.event_name||'University Annual Farewell Ceremony';$('#hero-description').textContent=s.event_description||'Register for the University Annual Farewell Ceremony.';$('#payment-type').textContent='bKash · '+(s.payment_type||'Send Money');$('#payment-number').textContent=s.bkash_number||'Number to be announced';$('#payment-amount').textContent=s.registration_fee?'৳ '+s.registration_fee:'৳ To be announced';$('#payment-instructions').textContent=s.payment_instructions||'';if(s.event_banner_url){$('#event-banner').src=s.event_banner_url;$('#event-banner').style.display='block'}if(s.registration_deadline)$('#deadline-pill').textContent='Register by '+s.registration_deadline+' · Session 2022–2023';$('#department_id').innerHTML='<option value="">Select department</option>'+departments.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('')}catch(e){$('#department_id').innerHTML='<option value="">Departments unavailable</option>'}}
-$('#registration-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),payload=Object.fromEntries(f.entries());payload.consent=f.get('consent')==='on';payload.department_id=Number(payload.department_id);$('#register-error').classList.add('hidden');$('#submit-btn').disabled=true;$('#submit-btn').textContent='Submitting…';try{const d=await api('/api/register',{method:'POST',body:JSON.stringify(payload)});$('#register-success').innerHTML=`<strong>Registration received.</strong><br>${esc(d.message)}<br><br>Your Registration ID: <strong>${esc(d.registration_id)}</strong><br><span class="tiny">Save this ID. Payment is still pending verification.</span>`;$('#register-success').classList.remove('hidden');e.currentTarget.reset();$('#session').value='2022-2023';window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})}catch(err){$('#register-error').textContent=err.message;$('#register-error').classList.remove('hidden')}finally{$('#submit-btn').disabled=false;$('#submit-btn').textContent='Submit registration →'}});
+$('#registration-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),payload=Object.fromEntries(f.entries());payload.consent=f.get('consent')==='on';payload.department_id=Number(payload.department_id);$('#register-error').classList.add('hidden');$('#submit-btn').disabled=true;$('#submit-btn').textContent='Submitting…';try{const d=await api('/api/register',{method:'POST',body:JSON.stringify(payload)});toast('Registration submitted — pending committee verification');const state=await refreshPortal();if(!state)localStorage.removeItem(PORTAL_KEY);window.scrollTo({top:0,behavior:'smooth'})}catch(err){$('#register-error').textContent=err.message;$('#register-error').classList.remove('hidden')}finally{$('#submit-btn').disabled=false;$('#submit-btn').textContent='Submit registration →'}});
 function showAdmin(){ $('#public-page').classList.add('hidden');$('#admin-app').classList.add('active');$('#admin-toggle').classList.add('hidden'); checkSession() }
 async function checkSession(){try{const m=await api('/api/admin/me');csrf=m.csrf;$('#admin-name').textContent=m.username;bindAdmin();renderView(currentView)}catch{loginView()}}
-function loginView(){ $('#admin-app').innerHTML=`<div class="adminmain" style="width:100%"><div class="card loginbox"><div class="brandmark">F</div><h2 style="margin-top:17px">Committee sign in</h2><p class="sub">Access registration and event management.</p><div id="login-error" class="errorbox hidden"></div><form id="login-form"><div class="field"><label>Username</label><input name="username" required autocomplete="username"></div><div class="field" style="margin-top:12px"><label>Password</label><input name="password" type="password" required autocomplete="current-password"></div><button class="primary" style="width:100%;margin-top:17px">Sign in</button></form><button class="textbtn" style="margin-top:14px" onclick="location.href='/'">← Back to registration</button></div></div>`;$('#login-form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget);try{const m=await api('/api/admin/login',{method:'POST',body:JSON.stringify(Object.fromEntries(f.entries()))});csrf=m.csrf;$('#admin-app').innerHTML=`<aside class="sidebar"><div class="sidebrand">Farewell Admin</div><div class="navlabel">Workspace</div><button class="navbtn active" data-view="overview">◫ &nbsp;Overview</button><button class="navbtn" data-view="registrations">▤ &nbsp;Registrations</button><button class="navbtn" data-view="seats">⌑ &nbsp;Seat allocation</button><button class="navbtn" data-view="departments">⌂ &nbsp;Departments</button><div class="navlabel">Configuration</div><button class="navbtn" data-view="settings">⚙ &nbsp;Event & payment</button><button class="navbtn" data-view="benefits">✦ &nbsp;Benefits & message</button><button class="navbtn" data-view="notifications">✉ &nbsp;Notifications</button><button class="navbtn" data-view="reports">▥ &nbsp;Reports & exports</button><button class="navbtn" data-view="audit">◷ &nbsp;Audit history</button><button class="navbtn" data-view="profile">◉ &nbsp;Admin profile</button></aside><main class="adminmain"><div class="adminhead"><div><div class="eyebrow" style="color:#73877e">FAREWELL MANAGEMENT</div><h1 id="view-title">Overview</h1></div><div><span class="tiny" id="admin-name">${esc(m.username)}</span> <button class="textbtn" id="logout-btn">Sign out</button></div></div><div id="admin-content"></div></main>`;bindAdmin();renderView('overview')}catch(err){$('#login-error').textContent=err.message;$('#login-error').classList.remove('hidden')}}}
+function loginView(){ $('#admin-app').innerHTML=`<div class="adminmain" style="width:100%"><div class="card loginbox"><div class="brandmark">F</div><h2 style="margin-top:17px">Committee sign in</h2><p class="sub">Access registration and event management.</p><div id="login-error" class="errorbox hidden"></div><form id="login-form"><div class="field"><label>Username</label><input name="username" required autocomplete="username"></div><div class="field" style="margin-top:12px"><label>Password</label><input name="password" type="password" required autocomplete="current-password"></div><button class="primary" style="width:100%;margin-top:17px">Sign in</button></form><button class="textbtn" style="margin-top:14px" onclick="location.href='/'">← Back to registration</button></div></div>`;$('#login-form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget);try{const m=await api('/api/admin/login',{method:'POST',body:JSON.stringify(Object.fromEntries(f.entries()))});csrf=m.csrf;$('#admin-app').innerHTML=`<aside class="sidebar"><div class="sidebrand">Farewell Admin</div><div class="navlabel">Workspace</div><button class="navbtn active" data-view="overview">◫ &nbsp;Overview</button><button class="navbtn" data-view="registrations">▤ &nbsp;Registrations</button><button class="navbtn" data-view="profiles">☑ &nbsp;Student profiles</button><button class="navbtn" data-view="seats">⌑ &nbsp;Seat allocation</button><button class="navbtn" data-view="departments">⌂ &nbsp;Departments</button><div class="navlabel">Configuration</div><button class="navbtn" data-view="settings">⚙ &nbsp;Event & payment</button><button class="navbtn" data-view="benefits">✦ &nbsp;Benefits & message</button><button class="navbtn" data-view="notifications">✉ &nbsp;Notifications</button><button class="navbtn" data-view="reports">▥ &nbsp;Reports & exports</button><button class="navbtn" data-view="audit">◷ &nbsp;Audit history</button><button class="navbtn" data-view="profile">◉ &nbsp;Admin profile</button></aside><main class="adminmain"><div class="adminhead"><div><div class="eyebrow" style="color:#73877e">FAREWELL MANAGEMENT</div><h1 id="view-title">Overview</h1></div><div><span class="tiny" id="admin-name">${esc(m.username)}</span> <button class="textbtn" id="logout-btn">Sign out</button></div></div><div id="admin-content"></div></main>`;bindAdmin();renderView('overview')}catch(err){$('#login-error').textContent=err.message;$('#login-error').classList.remove('hidden')}}}
 function bindAdmin(){$$('.navbtn').forEach(b=>b.onclick=()=>{currentView=b.dataset.view;$$('.navbtn').forEach(x=>x.classList.toggle('active',x===b));renderView(currentView)});$('#logout-btn').onclick=async()=>{try{await api('/api/admin/logout',{method:'POST',body:'{}'})}catch{}location.reload()}}
 function $$(s){return [...document.querySelectorAll(s)]}
 $('#admin-toggle').onclick=showAdmin;
-function renderView(view){const titles={overview:'Overview',registrations:'Registrations',seats:'Seat allocation',departments:'Departments',settings:'Event & payment settings',benefits:'Benefits & message template',notifications:'Notification history',reports:'Reports & exports',audit:'Audit history',profile:'Admin profile'};$('#view-title').textContent=titles[view]||view;const fn={overview:overviewView,registrations:registrationsView,seats:seatsView,departments:departmentsView,settings:settingsView,benefits:benefitsView,notifications:notificationsView,reports:reportsView,audit:auditView,profile:profileView};fn[view]?.()}
+function renderView(view){const titles={overview:'Overview',registrations:'Registrations',profiles:'Student profiles',seats:'Seat allocation',departments:'Departments',settings:'Event & payment settings',benefits:'Benefits & message template',notifications:'Notification history',reports:'Reports & exports',audit:'Audit history',profile:'Admin profile'};$('#view-title').textContent=titles[view]||view;const fn={overview:overviewView,registrations:registrationsView,profiles:profilesView,seats:seatsView,departments:departmentsView,settings:settingsView,benefits:benefitsView,notifications:notificationsView,reports:reportsView,audit:auditView,profile:profileView};fn[view]?.()}
 async function overviewView(){const d=await api('/api/admin/summary');$('#admin-content').innerHTML=`<div class="stats">${[['Total registrations',d.total],['Pending applications',d.pending],['Approved students',d.approved],['Rejected applications',d.rejected],['Verified payments',d.verified_payments],['Total collected','৳ '+d.collected_amount]].map(x=>`<div class="stat"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join('')}</div><div class="panel"><h3>Department-wise registrations</h3><p class="sub">Current student count by department</p>${d.department_counts.length?`<div class="tablewrap"><table class="table"><thead><tr><th>Department</th><th>Students</th></tr></thead><tbody>${d.department_counts.map(x=>`<tr><td>${esc(x.department)}</td><td>${x.count}</td></tr>`).join('')}</tbody></table></div>`:'<p class="tiny">No departments or registrations yet.</p>'}</div><div class="panel"><h3>Payment verification reminder</h3><p class="sub">Submitting a Transaction ID does not verify payment. Open each application and approve payment only after checking it against the bKash transaction records.</p><button class="primary" onclick="currentView='registrations';renderView('registrations')">Review registrations →</button></div>`}
 async function registrationsView(){registrationPage=1;$('#admin-content').innerHTML=`<div class="toolbar"><input id="r-search" placeholder="Search name, reg no., student ID, Txn ID"><select id="r-dept"><option value="">All departments</option></select><select id="r-session"><option value="">All sessions</option><option>2022-2023</option></select><select id="r-pay"><option value="">All payment statuses</option><option>Pending Verification</option><option>Approved</option><option>Rejected</option><option>Verification Required</option></select><select id="r-status"><option value="">All registration statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option></select><button class="secondary" id="refresh-reg">Search</button></div><div id="reg-table"></div>`;const ds=await api('/api/admin/departments');$('#r-dept').innerHTML+=[...ds].map(d=>`<option>${esc(d.name)}</option>`).join('');$('#refresh-reg').onclick=()=>{registrationPage=1;loadRegs()};$('#r-search').onkeydown=e=>{if(e.key==='Enter'){registrationPage=1;loadRegs()}};await loadRegs()}
 async function loadRegs(){const p=new URLSearchParams({search:$('#r-search')?.value||'',department:$('#r-dept')?.value||'',session:$('#r-session')?.value||'',payment_status:$('#r-pay')?.value||'',registration_status:$('#r-status')?.value||'',page:registrationPage,per_page:25});const d=await api('/api/admin/registrations?'+p);$('#reg-table').innerHTML=`<div class="tablewrap"><table class="table"><thead><tr><th>Student</th><th>Registration ID</th><th>Department</th><th>Payment</th><th>Approval</th><th>Seat</th></tr></thead><tbody>${d.items.map(r=>`<tr onclick="openDetail(${r.id})"><td><strong>${esc(r.student_name)}</strong><div class="tiny">${esc(r.registration_number)} · ${esc(r.student_id)}</div></td><td>${esc(r.registration_id)}</td><td>${esc(r.department)}</td><td><span class="badge ${esc(r.payment_status)}">${esc(r.payment_status)}</span></td><td><span class="badge ${esc(r.registration_status)}">${esc(r.registration_status)}</span></td><td>${esc(r.seat_number||'—')}</td></tr>`).join('')||'<tr><td colspan="6">No registrations found.</td></tr>'}</tbody></table></div><p class="tiny">${d.total} record(s) · Page ${d.page} · Select a row to review details</p><div class="actions"><button class="secondary" id="reg-prev" ${registrationPage<=1?'disabled':''}>← Previous</button><button class="secondary" id="reg-next" ${registrationPage*25>=d.total?'disabled':''}>Next →</button></div>`;$('#reg-prev').onclick=()=>{if(registrationPage>1){registrationPage--;loadRegs()}};$('#reg-next').onclick=()=>{if(registrationPage*25<d.total){registrationPage++;loadRegs()}}}
@@ -38,6 +38,297 @@ async function retryNote(id){try{const d=await api('/api/admin/notifications/'+i
 async function reportsView(){const ds=await api('/api/admin/departments');$('#admin-content').innerHTML=`<div class="panel"><h3>Download reports</h3><p class="sub">Exports contain student information. Store and share downloaded files securely.</p><div class="toolbar"><a class="primary" href="/api/admin/export?format=csv" download>All registrations · CSV</a><a class="secondary" href="/api/admin/export?format=xlsx" download>All registrations · Excel</a><a class="secondary" href="/api/admin/export?format=csv&status=Approved" download>Approved · CSV</a><a class="secondary" href="/api/admin/export?format=xlsx&status=Pending" download>Pending · Excel</a><a class="secondary" href="/api/admin/export?format=csv&view=contacts" download>Contact list · CSV</a><a class="secondary" href="/api/admin/export?format=xlsx&view=seats" download>Seat report · Excel</a></div><div class="toolbar"><select id="report-dept"><option value="">Select department report</option>${ds.map(d=>`<option>${esc(d.name)}</option>`).join('')}</select><button class="secondary" id="dept-csv">Department · CSV</button><button class="secondary" id="dept-xlsx">Department · Excel</button></div><div class="tiny">Overview contains live department-wise student totals and verified-payment/collected amount summaries. Department exports include registration and payment statuses.</div></div>`;const download=fmt=>{const d=$('#report-dept').value;if(!d){toast('Select a department');return}location.href='/api/admin/export?'+new URLSearchParams({format:fmt,department:d})};$('#dept-csv').onclick=()=>download('csv');$('#dept-xlsx').onclick=()=>download('xlsx')}
 async function auditView(){const xs=await api('/api/admin/audit');$('#admin-content').innerHTML=`<div class="tablewrap"><table class="table"><thead><tr><th>Timestamp</th><th>Admin</th><th>Action</th><th>Record</th><th>Details</th></tr></thead><tbody>${xs.map(x=>`<tr><td>${esc(x.created_at.slice(0,19).replace('T',' '))}</td><td>${esc(x.admin)}</td><td>${esc(x.action)}</td><td>${esc(x.entity_type)} · ${esc(x.entity_id)}</td><td>${esc(x.details)}</td></tr>`).join('')||'<tr><td colspan="5">No audit events yet.</td></tr>'}</tbody></table></div>`}
 function profileView(){$('#admin-content').innerHTML=`<div class="panel" style="max-width:620px"><h3>Change admin password</h3><p class="sub">Use a unique passphrase of at least 12 characters. The current password is required.</p><div id="profile-error" class="errorbox hidden"></div><div class="field"><label>Current password</label><input id="current-password" type="password" autocomplete="current-password"></div><div class="field" style="margin-top:12px"><label>New password</label><input id="new-password" type="password" minlength="12" autocomplete="new-password"></div><div class="field" style="margin-top:12px"><label>Confirm new password</label><input id="confirm-password" type="password" minlength="12" autocomplete="new-password"></div><div class="actions"><button class="primary" id="change-password">Update password</button></div></div>`;$('#change-password').onclick=async()=>{const n=$('#new-password').value;if(n!==$('#confirm-password').value){$('#profile-error').textContent='New passwords do not match';$('#profile-error').classList.remove('hidden');return}try{await api('/api/admin/change-password',{method:'POST',body:JSON.stringify({current_password:$('#current-password').value,new_password:n})});toast('Password updated');$('#current-password').value='';$('#new-password').value='';$('#confirm-password').value=''}catch(e){$('#profile-error').textContent=e.message;$('#profile-error').classList.remove('hidden')}}}
+/* ==========================================================================
+   Student portal — registration-number entry, status and invitation card
+   A student types only their registration number; no password/OTP is involved.
+   ========================================================================== */
+const PORTAL_KEY = 'farewell_regno';
+let portalState = null;
+
+function portalRegno(){ return portalState ? portalState.registration_number : ''; }
+
+function statusPill(status){
+  const labels = {Draft:'Not submitted yet', Pending:'Verification Pending', Approved:'Approved', Rejected:'Rejected'};
+  return `<span class="badge ${esc(status)}">${esc(labels[status] || status)}</span>`;
+}
+
+function detailTable(reg, regno){
+  const lines = [
+    ['Registration number', regno],
+    ['Student name', reg.student_name],
+    ['Student ID', reg.student_id],
+    ['Department', reg.department],
+    ['Session', reg.session],
+    ['Transaction ID', reg.transaction_id],
+    ['Payment status', reg.payment_status],
+    ['Registration ID', reg.registration_id],
+    ['Seat number', reg.seat_number || 'Assigned after approval']
+  ];
+  return `<div class="tablewrap" style="margin-top:14px"><table class="table" style="min-width:0"><tbody>${lines.map(([k,v]) =>
+    `<tr><td style="width:44%;color:#78857f;font-size:11px;text-transform:uppercase;letter-spacing:.06em">${esc(k)}</td><td><strong>${esc(v || '—')}</strong></td></tr>`
+  ).join('')}</tbody></table></div>`;
+}
+
+function renderPortal(state){
+  portalState = state;
+  if(state && state.registration_number) localStorage.setItem(PORTAL_KEY, state.registration_number);
+  const statusCard = $('#status-card'), form = $('#register-card'), body = $('#status-body');
+  $('#entry-card').classList.add('hidden');
+  statusCard.classList.remove('hidden');
+
+  const reg = state.registration, regno = state.registration_number;
+  const head = (title, sub) => `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:flex-start;justify-content:space-between">
+      <div><span class="tag">Registration ${esc(regno)}</span><h2 style="margin:10px 0 4px">${title}</h2><p class="sub" style="margin:0">${sub}</p></div>
+      <div>${statusPill(state.status)}</div></div>`;
+  const switchBtn = `<button class="textbtn" id="switch-regno" type="button" style="margin-top:16px">Use a different registration number</button>`;
+  let html = '';
+
+  if(state.status === 'Draft'){
+    const input = $('#registration_number');
+    if(input){ input.value = regno; input.readOnly = true; }
+    form.classList.remove('hidden');
+    html = head('Profile opened', 'Your registration number is saved. Complete the form below to submit your registration.')
+      + `<div class="notice" style="margin-top:16px"><span>ⓘ</span><span>Nothing is approved automatically: the committee verifies your Transaction ID before approving.</span></div>`
+      + switchBtn;
+  } else if(state.status === 'Pending'){
+    form.classList.add('hidden');
+    html = head('Verification pending', 'Your registration has been submitted and is pending committee verification.')
+      + `<div class="notice" style="margin-top:16px"><span>ⓘ</span><span>Your registration has been submitted and is pending committee verification. Please check back using your Registration Number to download your invitation card once approved.</span></div>`
+      + detailTable(reg, regno)
+      + `<div style="margin-top:18px"><button class="primary" type="button" disabled style="opacity:.5;cursor:not-allowed">🔒 Download invitation card (locked)</button>
+         <p class="tiny" style="margin-top:8px">The card unlocks automatically once the committee approves your registration.</p></div>`
+      + switchBtn;
+  } else if(state.status === 'Approved'){
+    form.classList.add('hidden');
+    html = head('You are approved', 'Your registration is approved. Download your invitation card and bring it to the ceremony.')
+      + detailTable(reg, regno)
+      + `<div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap"><button class="primary" type="button" id="download-card">⬇ Download invitation card</button>
+         <button class="secondary" type="button" id="reload-status">Refresh status</button></div>
+         <p class="tiny" style="margin-top:8px">A PNG file is saved to your device — show it at the entrance.</p>`
+      + switchBtn;
+  } else {
+    form.classList.add('hidden');
+    html = head('Registration rejected', `The committee could not approve this registration.${reg && reg.rejection_reason ? ' Reason: ' + esc(reg.rejection_reason) : ''}`)
+      + detailTable(reg, regno)
+      + `<div class="notice" style="margin-top:16px"><span>ⓘ</span><span>The invitation card stays locked. Contact the organizing committee if you believe this is a mistake.</span></div>`
+      + switchBtn;
+  }
+
+  body.innerHTML = html;
+  const switcher = $('#switch-regno'); if(switcher) switcher.onclick = resetPortal;
+  const download = $('#download-card'); if(download) download.onclick = downloadInvitation;
+  const reload = $('#reload-status'); if(reload) reload.onclick = refreshPortal;
+}
+
+function resetPortal(){
+  portalState = null;
+  localStorage.removeItem(PORTAL_KEY);
+  $('#status-card').classList.add('hidden');
+  $('#register-card').classList.add('hidden');
+  $('#entry-card').classList.remove('hidden');
+  $('#entry-regno').value = '';
+  $('#entry-card').scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+async function refreshPortal(){
+  const regno = portalRegno();
+  if(!regno) return null;
+  try{
+    const state = await api('/api/student/status?registration_number=' + encodeURIComponent(regno));
+    renderPortal(state);
+    return state;
+  }catch(e){ toast(e.message); return null; }
+}
+
+$('#entry-form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = $('#entry-btn'), err = $('#entry-error');
+  err.classList.add('hidden');
+  btn.disabled = true; btn.textContent = 'Checking…';
+  try{
+    const state = await api('/api/student/entry', {method:'POST', body: JSON.stringify({registration_number: $('#entry-regno').value})});
+    renderPortal(state);
+    if(state.status === 'Draft') $('#register-card').scrollIntoView({behavior:'smooth', block:'start'});
+    else window.scrollTo({top:0, behavior:'smooth'});
+  }catch(ex){
+    err.textContent = ex.message; err.classList.remove('hidden');
+  }finally{
+    btn.disabled = false; btn.innerHTML = 'Continue &rarr;';
+  }
+});
+
+/* ---- invitation card (canvas → PNG) -------------------------------------- */
+function cardCanvas(data){
+  const W = 1748, H = 1240;
+  const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+  const x = canvas.getContext('2d');
+  const deep = '#173f38', deep2 = '#0f2a26', gold = '#c9a227', ink = '#1d2b26', muted = '#6c7b74';
+
+  const page = x.createLinearGradient(0,0,W,H);
+  page.addColorStop(0,'#fdfcf7'); page.addColorStop(1,'#eef3ee');
+  x.fillStyle = page; x.fillRect(0,0,W,H);
+  x.strokeStyle = gold; x.lineWidth = 8; x.strokeRect(40,40,W-80,H-80);
+  x.strokeStyle = '#dfe6e0'; x.lineWidth = 2; x.strokeRect(62,62,W-124,H-124);
+
+  const band = x.createLinearGradient(62,62,W-62,392);
+  band.addColorStop(0,deep); band.addColorStop(1,deep2);
+  x.fillStyle = band; x.fillRect(62,62,W-124,330);
+
+  x.textAlign = 'center';
+  x.fillStyle = gold; x.font = '600 26px Georgia, serif';
+  x.fillText('T O N G I   G O V T .   C O L L E G E', W/2, 148);
+  x.fillStyle = '#ffffff';
+  x.font = '700 62px "Noto Serif Bengali","Hind Siliguri","SolaimanLipi",Georgia,serif';
+  x.fillText('বার্ষিক বিদায় সংবর্ধনা অনুষ্ঠান', W/2, 248);
+  x.fillStyle = '#f0e6c8'; x.font = '400 31px Georgia, serif';
+  x.fillText('Annual Farewell Ceremony  ·  Session 2022–2023', W/2, 300);
+
+  x.textAlign = 'left';
+  x.fillStyle = muted; x.font = '600 21px Arial, Helvetica, sans-serif';
+  x.fillText('P R E S E N T E D   T O', 130, 466);
+
+  const name = String(data.student.name || '');
+  let size = 84;
+  while(size > 34){ x.font = `700 ${size}px Georgia, serif`; if(x.measureText(name).width <= 780) break; size -= 2; }
+  x.fillStyle = ink; x.fillText(name, 130, 556);
+  x.strokeStyle = '#e2dcc9'; x.lineWidth = 3; x.beginPath(); x.moveTo(130,586); x.lineTo(920,586); x.stroke();
+
+  const rows = [
+    ['REGISTRATION NO.', data.student.registration_number],
+    ['STUDENT ID', data.student.student_id],
+    ['DEPARTMENT', data.student.department],
+    ['SESSION', data.student.session],
+    ['SEAT NO.', data.student.seat_number || '—'],
+    ['APPROVED ON', String(data.approved_at || '').slice(0,10)]
+  ];
+  rows.forEach(([label, value], i) => {
+    const px = 130 + (i % 2) * 655, py = 672 + Math.floor(i / 2) * 118;
+    x.fillStyle = muted; x.font = '600 18px Arial, Helvetica, sans-serif';
+    x.fillText(label, px, py);
+    const text = String(value || '—');
+    let s = 33;
+    while(s > 16){ x.font = `600 ${s}px Georgia, serif`; if(x.measureText(text).width <= 570) break; s -= 1; }
+    x.fillStyle = ink; x.fillText(text, px, py + 42);
+  });
+
+  x.save(); x.translate(1430, 930); x.rotate(-0.16);
+  x.strokeStyle = '#2f7d55'; x.lineWidth = 9; x.strokeRect(-215, -95, 430, 190);
+  x.fillStyle = '#2f7d55'; x.textAlign = 'center';
+  x.font = '700 56px Georgia, serif'; x.fillText('APPROVED', 0, 8);
+  x.font = '600 22px Arial, Helvetica, sans-serif'; x.fillText('C O M M I T T E E   V E R I F I E D', 0, 56);
+  x.restore();
+
+  const ev = data.event || {};
+  const line = [ev.event_date, ev.event_time, ev.event_venue].filter(Boolean).join('   ·   ')
+    || 'Venue and date will be announced by the organizing committee';
+  x.textAlign = 'center';
+  x.fillStyle = ink; x.font = '600 29px Georgia, serif';
+  if(x.measureText(line).width > W - 320){ x.font = '600 22px Georgia, serif'; }
+  x.fillText(line, W/2, 1046);
+  x.fillStyle = muted; x.font = '400 23px Arial, Helvetica, sans-serif';
+  x.fillText('Present this card at the entrance  ·  Registration ID ' + data.registration_id, W/2, 1100);
+  return canvas;
+}
+
+async function downloadInvitation(){
+  const regno = portalRegno();
+  if(!regno) return;
+  try{
+    const data = await api('/api/student/card/' + encodeURIComponent(regno));
+    const canvas = cardCanvas(data);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'farewell-invitation-' + regno.replace(/[^A-Za-z0-9-]/g, '-') + '.png';
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+    toast('Invitation card downloaded');
+  }catch(e){ toast(e.message); }
+}
+
+/* A returning student lands straight on their status. */
+(function restorePortal(){
+  const saved = localStorage.getItem(PORTAL_KEY);
+  if(!saved) return;
+  $('#entry-regno').value = saved;
+  api('/api/student/status?registration_number=' + encodeURIComponent(saved))
+    .then(renderPortal)
+    .catch(() => localStorage.removeItem(PORTAL_KEY));
+})();
+
+/* ==========================================================================
+   Committee — student profiles with one-click approval
+   ========================================================================== */
+function profilesView(){
+  $('#admin-content').innerHTML = `<div class="toolbar">
+      <input id="p-search" placeholder="Search registration no., name, student ID, Txn ID">
+      <select id="p-status"><option value="">All statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option><option>Draft</option></select>
+      <button class="secondary" id="p-refresh">Search</button></div>
+    <div id="p-counts" class="tiny" style="margin:10px 2px"></div>
+    <div id="p-table"></div>`;
+  $('#p-refresh').onclick = loadProfiles;
+  $('#p-search').onkeydown = e => { if(e.key === 'Enter') loadProfiles(); };
+  $('#p-status').onchange = loadProfiles;
+  loadProfiles();
+}
+
+async function loadProfiles(){
+  const params = new URLSearchParams({search: ($('#p-search').value || '').trim(), status: $('#p-status').value || ''});
+  let data;
+  try{ data = await api('/api/admin/profiles?' + params.toString()); }
+  catch(e){ $('#p-table').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
+  $('#p-counts').innerHTML = `<span class="badge">All ${data.counts.all}</span>
+    <span class="badge Pending">Pending ${data.counts.Pending}</span>
+    <span class="badge Approved">Approved ${data.counts.Approved}</span>
+    <span class="badge Rejected">Rejected ${data.counts.Rejected}</span>
+    <span class="badge">Not submitted ${data.counts.Draft}</span>`;
+  if(!data.items.length){
+    $('#p-table').innerHTML = `<div class="empty">No student profiles match this filter yet.</div>`;
+    return;
+  }
+  $('#p-table').innerHTML = `<div class="tablewrap"><table class="table"><thead><tr>
+      <th>Registration no.</th><th>Student</th><th>Transaction</th><th>Status</th><th>Seat</th><th>Action</th>
+    </tr></thead><tbody>${data.items.map(row => `<tr>
+      <td><strong>${esc(row.registration_number)}</strong><div class="tiny">${esc(row.department || '—')}</div></td>
+      <td>${esc(row.student_name || '—')}<div class="tiny">${esc(row.student_id || '')}</div></td>
+      <td>${esc(row.transaction_id || '—')}<div class="tiny">${esc(row.payment_status || '')}</div></td>
+      <td>${statusPill(row.status)}</td>
+      <td>${esc(row.seat_number || '—')}</td>
+      <td>${row.status === 'Pending'
+        ? `<button class="primary" style="padding:7px 12px;font-size:12px" data-approve="${row.id}">Approve</button>
+           <button class="secondary" style="padding:7px 12px;font-size:12px" data-reject="${row.id}">Reject</button>`
+        : row.status === 'Draft' ? '<span class="tiny">Form not submitted</span>' : ''}</td>
+    </tr>`).join('')}</tbody></table></div>`;
+  $$('[data-approve]').forEach(button => button.onclick = () => approveProfile(Number(button.dataset.approve)));
+  $$('[data-reject]').forEach(button => button.onclick = () => rejectProfile(Number(button.dataset.reject)));
+}
+
+async function approveProfile(id){
+  if(!confirm('Approve this student? This confirms the submitted Transaction ID, allocates a seat and unlocks the invitation card.')) return;
+  try{
+    const row = await api(`/api/admin/profiles/${id}/approve`, {method:'POST', body:'{}'});
+    toast(`${row.registration_number} approved${row.seat_number ? ' · seat ' + row.seat_number : ''}`);
+    loadProfiles();
+  }catch(e){ toast(e.message); }
+}
+
+function rejectProfile(id){
+  $('#modal-root').innerHTML = `<div class="modalback" onclick="if(event.target===this)closeModal()"><div class="modal">
+      <div class="modalhead"><div><h2>Reject this submission</h2><p class="sub" style="margin:4px 0 0">The student sees this reason when they open their registration number.</p></div>
+      <button class="textbtn" onclick="closeModal()">Close</button></div>
+      <div class="field full" style="margin-top:14px"><label for="p-reason">Reason *</label><textarea id="p-reason" rows="3" placeholder="e.g. Transaction ID not found on the statement"></textarea></div>
+      <button class="primary" id="p-confirm">Confirm rejection</button></div></div>`;
+  $('#p-confirm').onclick = async () => {
+    const reason = $('#p-reason').value.trim();
+    if(!reason){ toast('Enter a reason first'); return; }
+    try{
+      await api(`/api/admin/profiles/${id}/reject`, {method:'POST', body: JSON.stringify({reason})});
+      closeModal(); toast('Submission rejected'); loadProfiles();
+    }catch(e){ toast(e.message); }
+  };
+}
+
 loadPublic();
 if(location.pathname.replace(/\/+$/,'').toLowerCase().endsWith('/admin')){showAdmin()}
 </script></body></html>

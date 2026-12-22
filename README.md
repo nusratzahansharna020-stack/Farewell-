@@ -88,6 +88,18 @@ For SQLite, stop the app and copy `farewell.db` to a protected backup location b
 5. Configure official provider templates/consent wording and test to committee-owned recipients. Provider acceptance is shown as `sent`; actual delivery/read receipts are not currently consumed.
 6. Reconcile bKash transactions manually in the official merchant or transaction portal. No payment API credentials are assumed.
 
+## Student portal (registration number only)
+
+The public page opens with a single field: the student's registration number. No password, OTP or e-mail verification is involved — entering the number creates or reopens the profile tied to it (`POST /api/student/entry`).
+
+1. **New number** — the profile is created and the registration form is revealed with the registration number pre-filled and read-only.
+2. **Submitted** — the registration is saved as `Pending` and the portal shows *"Your registration has been submitted and is pending committee verification. Please check back using your Registration Number to download your invitation card once approved."*
+3. **Committee review** — the admin panel has a **Student profiles** view listing every registration number with name, Transaction ID, status and one-click **Approve** / **Reject** (with a reason).
+4. **Approved** — reopening the registration number shows the *Approved* badge and unlocks **Download invitation card**, a printable PNG (Tongi Govt. College — বার্ষিক বিদায় সংবর্ধনা অনুষ্ঠান ২০২২–২০২৩, name, registration number, student ID, department, session, seat and an APPROVED seal).
+5. **Pending / Rejected** — the card endpoint answers `403` and no download button is rendered, so an unapproved card cannot be produced by calling the API directly.
+
+The card data is served by `GET /api/student/card/{registration_number}` only while `registration_status == "Approved"`; the PNG itself is drawn in the browser so no extra server dependency is needed. Status always comes from the registration row, so a profile can never claim approval the committee did not grant.
+
 ## Workflow
 
 1. Student submits valid required fields, fixed session `2022-2023`, active department, Bangladeshi mobile, and consent. Response provides a unique `FAR-…` ID. Payment and registration start pending.
@@ -101,8 +113,8 @@ Install the app dependencies plus `pytest` and `httpx`, then run `python -m pyte
 
 ## API outline
 
-- Public: `GET /api/public-config`, `POST /api/register`
-- Admin: `POST /api/admin/login`, `/logout`, `/me`, `/summary`, `/registrations`, `/registrations/{id}`, payment/decision/seat routes, settings, departments, notifications/retry, audit, exports, and `/health`.
+- Public: `GET /api/public-config`, `POST /api/register`, `POST /api/student/entry`, `GET /api/student/status`, `GET /api/student/card/{registration_number}`
+- Admin: `POST /api/admin/login`, `/logout`, `/me`, `/summary`, `/registrations`, `/registrations/{id}`, payment/decision/seat routes, `/profiles` plus `/profiles/{id}/approve` and `/profiles/{id}/reject`, settings, departments, notifications/retry, audit, exports, and `/health`.
 - Admin endpoints require the signed session. Admin mutation endpoints require `X-CSRF-Token` from login/me.
 
 ## Known production hardening items

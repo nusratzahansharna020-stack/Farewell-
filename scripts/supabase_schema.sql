@@ -127,6 +127,22 @@ CREATE INDEX IF NOT EXISTS ix_payments_reg    ON payments (registration_id);
 CREATE INDEX IF NOT EXISTS ix_payments_status ON payments (status, created_at);
 CREATE INDEX IF NOT EXISTS ix_payments_method ON payments (payment_method_id, status);
 
+-- ---------- 3b. NEW: student portal profiles (registration-number entry) ----------
+-- Purely additive. Approval state is not duplicated here: it always comes from
+-- registrations.registration_status, so a profile can never claim approval the
+-- committee did not grant. No row in an existing table is touched.
+CREATE TABLE IF NOT EXISTS student_profiles (
+    id SERIAL PRIMARY KEY,
+    registration_number VARCHAR(80) NOT NULL UNIQUE,
+    registration_id INTEGER REFERENCES registrations (id),
+    entry_count INTEGER NOT NULL DEFAULT 0,
+    last_entry_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ix_student_profiles_registration_number ON student_profiles (registration_number);
+CREATE INDEX IF NOT EXISTS ix_student_profiles_registration_id ON student_profiles (registration_id);
+
 -- ---------- 4. NEW COLUMNS (payment method kept SEPARATE from verification) ----------
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS payment_method_id   INTEGER REFERENCES payment_methods (id);
 ALTER TABLE registrations ADD COLUMN IF NOT EXISTS payment_verified_by INTEGER REFERENCES admins (id);
@@ -173,16 +189,19 @@ ALTER TABLE audit_logs        ENABLE ROW LEVEL SECURITY;
 ALTER TABLE notification_logs ENABLE ROW LEVEL SECURITY;
 ALTER TABLE payment_methods   ENABLE ROW LEVEL SECURITY;
 ALTER TABLE payments          ENABLE ROW LEVEL SECURITY;
+ALTER TABLE student_profiles  ENABLE ROW LEVEL SECURITY;
 
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
     REVOKE ALL ON admins, departments, registrations, system_settings,
-                  audit_logs, notification_logs, payment_methods, payments FROM anon;
+                  audit_logs, notification_logs, payment_methods, payments,
+                  student_profiles FROM anon;
   END IF;
   IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
     REVOKE ALL ON admins, departments, registrations, system_settings,
-                  audit_logs, notification_logs, payment_methods, payments FROM authenticated;
+                  audit_logs, notification_logs, payment_methods, payments,
+                  student_profiles FROM authenticated;
   END IF;
 END $$;
 

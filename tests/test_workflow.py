@@ -31,7 +31,10 @@ def test_full_registration_review_and_seat_flow():
         assert client.post("/api/register", json=duplicate_tx).status_code == 409
         invalid = {**payload, "registration_number": "REG-1002", "student_id": "ID-1002", "transaction_id": "TXN-ABC124", "session": "2023-2024"}
         assert client.post("/api/register", json=invalid).status_code == 422
-        listing = client.get("/api/admin/registrations")
+        verified_before = client.get("/api/admin/summary").json()["verified_payments"]
+        # Scope the lookup to this test's student: other test modules share the
+        # disposable database and may have registered students of their own.
+        listing = client.get("/api/admin/registrations?search=REG-1001")
         assert listing.json()["total"] == 1
         record_id = listing.json()["items"][0]["id"]
         rejected_approval = client.post(f"/api/admin/registrations/{record_id}/decision", json={"status": "Approved"}, headers=headers)
@@ -47,7 +50,7 @@ def test_full_registration_review_and_seat_flow():
         detail = client.get(f"/api/admin/registrations/{record_id}").json()
         assert len(detail["notifications"]) == 2
         assert all(n["status"] == "pending" for n in detail["notifications"])
-        assert client.get("/api/admin/summary").json()["verified_payments"] == 1
+        assert client.get("/api/admin/summary").json()["verified_payments"] == verified_before + 1
         assert client.get("/api/admin/export?format=csv").status_code == 200
         # The seat uniqueness constraint and preflight check prevent a second student taking A-01.
         second = {**payload, "student_name": "Rafi Ahmed", "registration_number": "REG-2002", "student_id": "ID-2002", "transaction_id": "TXN-SECOND"}
