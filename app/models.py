@@ -142,3 +142,27 @@ class NotificationLog(Base):
     attempt_count: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class StudentProfile(Base):
+    """The student portal's registration-number identity.
+
+    Students open their record with a registration number only: no password,
+    OTP or e-mail verification. This row is created the first time a number is
+    entered and is linked to the registration row once the form is submitted.
+
+    Approval state is deliberately *not* duplicated here: it always comes from
+    ``Registration.registration_status`` so a profile can never show "Approved"
+    while the registration says otherwise. A profile without a registration is
+    simply a draft that has not submitted the form yet.
+    """
+
+    __tablename__ = "student_profiles"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    registration_number: Mapped[str] = mapped_column(String(80), unique=True, index=True)
+    registration_id: Mapped[int | None] = mapped_column(ForeignKey("registrations.id"), nullable=True, index=True)
+    entry_count: Mapped[int] = mapped_column(Integer, default=0)
+    last_entry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+    registration: Mapped["Registration | None"] = relationship()

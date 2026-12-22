@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session, joinedload
 from sqlalchemy import select, func, or_
 from starlette.middleware.sessions import SessionMiddleware
 from .db import Base, engine, SessionLocal
-from .models import Admin, Department, PaymentMethod, Payment, Registration, Setting, AuditLog, NotificationLog, DEFAULT_PAYMENT_METHODS
+from .models import Admin, Department, PaymentMethod, Payment, Registration, Setting, AuditLog, NotificationLog, StudentProfile, DEFAULT_PAYMENT_METHODS
 from .security import hash_password, verify_password, csrf_token
 from .notifications import dispatch, render, DEFAULT_TEMPLATE
 from .paths import INDEX_HTML, STATIC_DIR, UPLOAD_DIR, ensure_dir
@@ -37,6 +37,104 @@ def get_db():
     db=SessionLocal()
     try: yield db
     finally: db.close()
+
+# --- Student portal helpers -------------------------------------------------
+# A registration number is the only thing a student types to open their record,
+# so it is normalised once here: " 123/22 " and "123/22" must be the same person.
+REGNO_PATTERN = re.compile(r"[A-Z0-9][A-Z0-9\-/.]{2,79}")
+
+def normalize_regno(raw) -> str:
+    value = re.sub(r"\s+", "", str(raw or "")).upper()
+    if not REGNO_PATTERN.fullmatch(value):
+        raise HTTPException(422, "Enter a valid registration number (3-80 letters, digits, - / .)")
+    return value
+
+def public_event(settings):
+    """Event facts the student pages and the invitation card are allowed to show."""
+    keys = ("event_name", "event_date", "event_time", "event_end_time", "event_venue", "venue_address", "whatsapp_group_link")
+    return {k: settings.get(k, BASE_SETTINGS.get(k, "")) for k in keys}
+
+def profile_state(db, profile):
+    """Everything the portal shows for one registration number.
+
+    The status always comes from the registration row, so the portal can never
+    claim "Approved" while the committee has not approved anything.
+    """
+    reg = profile.registration
+    status = reg.registration_status if reg else "Draft"
+    settings = {s.key: s.value for s in db.query(Setting).all()}
+    registration = None
+    if reg:
+        registration = {
+            "registration_id": reg.registration_id,
+            "student_name": reg.student_name,
+            "student_id": reg.student_id,
+            "session": reg.session,
+            "department": reg.department.name if reg.department else "",
+            "transaction_id": reg.transaction_id,
+            "payment_status": reg.payment_status,
+            "registration_status": reg.registration_status,
+            "rejection_reason": reg.rejection_reason or "",
+            "seat_number": reg.seat_number or "",
+            "submitted_at": reg.created_at.isoformat() if reg.created_at else "",
+            "approved_at": reg.approved_at.isoformat() if reg.approved_at else "",
+        }
+    return {
+        "registration_number": profile.registration_number,
+        "status": status,
+        "entry_count": profile.entry_count or 0,
+        "session": settings.get("session") or "2022-2023",
+        "event": public_event(settings),
+        "registration": registration,
+        # The card stays locked for Draft, Pending and Rejected profiles.
+        "card_available": status == "Approved",
+        "form_available": status == "Draft",
+    }
+
+def grant_approval(db, reg, user):
+    """Approve a registration: seat, stamps, audit trail and consented notices.
+
+    Shared by the classic decision endpoint and the one-click profile approval so
+    both paths produce exactly the same state. The caller commits.
+    """
+    if reg.registration_status == "Approved":
+        return
+    if not reg.seat_number:
+        reg.seat_number = next_seat(db)
+    reg.registration_status = "Approved"
+    reg.approved_by = user.id
+    reg.approved_at = datetime.now(timezone.utc)
+    reg.rejection_reason = None
+    audit(db, user.id, "registration_approved", "registration", reg.id, f"seat={reg.seat_number}")
+    for channel in ("email", "whatsapp"):
+        if not db.query(NotificationLog).filter_by(idempotency_key=f"approval:{reg.id}:{channel}").first():
+            dispatch(db, reg, channel, "approval")
+
+def verify_payment_for_approval(db, reg, user):
+    """One-click profile approval also confirms the submitted transaction.
+
+    Payment and registration remain separate columns and the append-only ledger
+    keeps the original submitted amount/reference; only the verification fields
+    are stamped, with the admin id and timestamp recorded.
+    """
+    if reg.payment_status == "Approved":
+        return False
+    now = datetime.now(timezone.utc)
+    previous = reg.payment_status
+    reg.payment_status = "Approved"
+    reg.payment_verified_by = user.id
+    reg.payment_verified_at = now
+    reg.payment_rejection_reason = None
+    ledger = (db.query(Payment)
+                .filter(Payment.registration_id == reg.id, Payment.kind == "payment")
+                .order_by(Payment.id.desc()).first())
+    if ledger:
+        ledger.status = "Approved"
+        ledger.verified_by = user.id
+        ledger.verified_at = now
+    audit(db, user.id, "payment_status_changed", "registration", reg.id,
+          f"{previous} -> Approved (confirmed while approving the profile)")
+    return True
 
 def audit(db, admin_id, action, entity_type, entity_id, details=""):
     db.add(AuditLog(admin_id=admin_id,action=action,entity_type=entity_type,entity_id=str(entity_id),details=details[:4000]))
@@ -141,6 +239,13 @@ def register(request: Request, payload: dict, db: Session=Depends(get_db)):
         if not method or not method.active: raise HTTPException(422,"Select an available payment method")
     reg=Registration(registration_id="FAR-"+secrets.token_hex(5).upper(),student_name=name,registration_number=regno,session="2022-2023",student_id=sid,department_id=dept.id,transaction_id=tx,payment_amount=fee,payment_method_id=method.id if method else None,email=email,mobile=mobile,consent=True)
     db.add(reg); db.flush()
+    # Attach the submission to the portal profile the student opened with this
+    # registration number (create it when the form was posted without entering
+    # the portal first, and adopt older registrations that predate profiles).
+    profile=db.query(StudentProfile).filter(func.lower(StudentProfile.registration_number)==regno.lower()).first()
+    if not profile:
+        profile=StudentProfile(registration_number=regno); db.add(profile); db.flush()
+    profile.registration_id=reg.id
     # Ledger row only: submitting a Transaction ID never verifies a payment.
     db.add(Payment(registration_id=reg.id,payment_method_id=method.id if method else None,transaction_id=tx,amount=fee,status="Pending Verification",kind="payment",note="Submitted by student"))
     try: db.commit()
@@ -266,13 +371,8 @@ def decision(rid: int,payload: dict,db: Session=Depends(get_db),user: Admin=Depe
     if status=="Approved" and r.payment_status!="Approved": raise HTTPException(409,"Payment must be manually verified and approved before registration approval")
     if status=="Rejected" and not str(payload.get("reason","")).strip(): raise HTTPException(422,"A rejection reason is required")
     if status=="Approved" and r.registration_status=="Approved": return reg_json(r)
-    if status=="Approved" and r.registration_status!="Approved":
-        if not r.seat_number: r.seat_number=next_seat(db)
-        r.registration_status="Approved"; r.approved_by=user.id; r.approved_at=datetime.now(timezone.utc); r.rejection_reason=None
-        audit(db,user.id,"registration_approved","registration",r.id,f"seat={r.seat_number}")
-        for channel in ("email","whatsapp"):
-            existing=db.query(NotificationLog).filter_by(idempotency_key=f"approval:{r.id}:{channel}").first()
-            if not existing: dispatch(db,r,channel,"approval")
+    if status=="Approved":
+        grant_approval(db,r,user)
     else:
         r.registration_status="Rejected"; r.rejection_reason=str(payload.get("reason",""))[:1000]
         audit(db,user.id,"registration_rejected","registration",r.id,r.rejection_reason)
@@ -550,3 +650,144 @@ def refund(rid: int, payload: dict, db: Session = Depends(get_db),
 @app.get("/api/admin/roles")
 def roles(user: Admin = Depends(require(P["admins_manage"]))):
     return {"roles": list(ROLES), "matrix": role_summary()}
+
+# --- Student portal: registration-number entry ------------------------------
+# No password, OTP or e-mail verification: the registration number is the key.
+
+@app.post("/api/student/entry")
+def student_entry(request: Request, payload: dict, db: Session=Depends(get_db)):
+    """Open (or create) the profile tied to a registration number."""
+    limited("entry:"+(request.client.host if request.client else "unknown"),40,900)
+    regno = normalize_regno(payload.get("registration_number"))
+    query = lambda: (db.query(StudentProfile)
+                       .options(joinedload(StudentProfile.registration).joinedload(Registration.department))
+                       .filter(func.lower(StudentProfile.registration_number)==regno.lower()))
+    profile = query().first()
+    if not profile:
+        profile = StudentProfile(registration_number=regno)
+        # Submissions made before the portal existed still belong to this number.
+        legacy = db.query(Registration).filter(func.lower(Registration.registration_number)==regno.lower()).first()
+        if legacy: profile.registration_id = legacy.id
+        db.add(profile); db.flush()
+    profile.entry_count = (profile.entry_count or 0) + 1
+    profile.last_entry_at = datetime.now(timezone.utc)
+    db.commit()
+    return profile_state(db, query().first())
+
+@app.get("/api/student/status")
+def student_status(registration_number: str, request: Request, db: Session=Depends(get_db)):
+    """Read-only status lookup used when a student returns to the portal."""
+    limited("entry:"+(request.client.host if request.client else "unknown"),40,900)
+    regno = normalize_regno(registration_number)
+    profile = (db.query(StudentProfile)
+                 .options(joinedload(StudentProfile.registration).joinedload(Registration.department))
+                 .filter(func.lower(StudentProfile.registration_number)==regno.lower()).first())
+    if not profile: raise HTTPException(404,"No profile exists for this registration number yet")
+    return profile_state(db, profile)
+
+@app.get("/api/student/card/{registration_number:path}")
+def student_card(registration_number: str, request: Request, db: Session=Depends(get_db)):
+    """Data for the invitation card — refused unless the committee approved it."""
+    limited("card:"+(request.client.host if request.client else "unknown"),60,900)
+    regno = normalize_regno(registration_number)
+    profile = (db.query(StudentProfile)
+                 .options(joinedload(StudentProfile.registration).joinedload(Registration.department))
+                 .filter(func.lower(StudentProfile.registration_number)==regno.lower()).first())
+    if not profile or not profile.registration:
+        raise HTTPException(404,"No submitted registration was found for this registration number")
+    reg = profile.registration
+    if reg.registration_status != "Approved":
+        raise HTTPException(403,"The invitation card unlocks after the committee approves your registration")
+    settings = {s.key: s.value for s in db.query(Setting).all()}
+    return {
+        "registration_id": reg.registration_id,
+        "event": public_event(settings),
+        "student": {
+            "name": reg.student_name,
+            "registration_number": reg.registration_number,
+            "student_id": reg.student_id,
+            "department": reg.department.name if reg.department else "",
+            "session": reg.session,
+            "seat_number": reg.seat_number or "",
+        },
+        "approved_at": reg.approved_at.isoformat() if reg.approved_at else "",
+    }
+
+# --- Committee side: student profiles and one-click approval ----------------
+
+def profile_admin_row(profile):
+    reg = profile.registration
+    status = reg.registration_status if reg else "Draft"
+    return {
+        "id": profile.id,
+        "registration_number": profile.registration_number,
+        "status": status,
+        "student_name": reg.student_name if reg else "",
+        "student_id": reg.student_id if reg else "",
+        "department": reg.department.name if reg and reg.department else "",
+        "session": reg.session if reg else "",
+        "transaction_id": reg.transaction_id if reg else "",
+        "payment_status": reg.payment_status if reg else "",
+        "seat_number": (reg.seat_number or "") if reg else "",
+        "rejection_reason": (reg.rejection_reason or "") if reg else "",
+        "entry_count": profile.entry_count or 0,
+        "submitted_at": reg.created_at.isoformat() if reg and reg.created_at else "",
+        "approved_at": reg.approved_at.isoformat() if reg and reg.approved_at else "",
+        "last_entry_at": profile.last_entry_at.isoformat() if profile.last_entry_at else "",
+    }
+
+@app.get("/api/admin/profiles")
+def admin_profiles(status: str="", search: str="", db: Session=Depends(get_db), user: Admin=Depends(require(P["registrations_view"]))):
+    rows = (db.query(StudentProfile)
+              .options(joinedload(StudentProfile.registration).joinedload(Registration.department))
+              .order_by(StudentProfile.created_at.desc(), StudentProfile.id.desc()).all())
+    items = [profile_admin_row(p) for p in rows]
+    counts = {"Draft":0,"Pending":0,"Approved":0,"Rejected":0}
+    for item in items: counts[item["status"]] = counts.get(item["status"],0)+1
+    counts["all"] = len(items)
+    if status: items = [i for i in items if i["status"]==status]
+    needle = str(search or "").strip().lower()
+    if needle:
+        items = [i for i in items if needle in " ".join([i["registration_number"],i["student_name"],i["student_id"],i["transaction_id"]]).lower()]
+    return {"total": len(items), "counts": counts, "items": items}
+
+def _profile_for_update(db, pid):
+    profile = (db.query(StudentProfile)
+                 .options(joinedload(StudentProfile.registration).joinedload(Registration.department))
+                 .filter_by(id=pid).with_for_update().first())
+    if not profile: raise HTTPException(404,"Student profile not found")
+    return profile
+
+@app.post("/api/admin/profiles/{pid}/approve")
+def approve_profile(pid: int, payload: dict, db: Session=Depends(get_db),
+                    user: Admin=Depends(require(P["registrations_decide"])), _: bool=Depends(require_csrf)):
+    """One click: confirm the submitted transaction and approve the registration."""
+    profile = _profile_for_update(db,pid)
+    reg = profile.registration
+    if not reg: raise HTTPException(409,"This student has not submitted the registration form yet")
+    verify_payment_for_approval(db,reg,user)
+    grant_approval(db,reg,user)
+    try: db.commit()
+    except Exception as exc:
+        db.rollback()
+        if "seat" in str(exc).lower() or "unique" in str(exc).lower():
+            raise HTTPException(409,"Seat allocation conflicted with another assignment; retry the operation")
+        raise
+    return profile_admin_row(_profile_for_update(db,pid))
+
+@app.post("/api/admin/profiles/{pid}/reject")
+def reject_profile(pid: int, payload: dict, db: Session=Depends(get_db),
+                   user: Admin=Depends(require(P["registrations_decide"])), _: bool=Depends(require_csrf)):
+    reason = str(payload.get("reason") or "").strip()
+    if not reason: raise HTTPException(422,"A rejection reason is required")
+    profile = _profile_for_update(db,pid)
+    reg = profile.registration
+    if not reg: raise HTTPException(409,"This student has not submitted the registration form yet")
+    reg.registration_status = "Rejected"
+    reg.rejection_reason = reason[:1000]
+    audit(db,user.id,"registration_rejected","registration",reg.id,reg.rejection_reason)
+    for channel in ("email","whatsapp"):
+        if not db.query(NotificationLog).filter_by(idempotency_key=f"rejection:{reg.id}:{channel}").first():
+            dispatch(db,reg,channel,"rejection")
+    db.commit()
+    return profile_admin_row(_profile_for_update(db,pid))

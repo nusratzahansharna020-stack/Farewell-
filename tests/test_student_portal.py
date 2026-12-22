@@ -1,0 +1,176 @@
+"""Registration-number entry, the pending state and the gated invitation card.
+
+Students identify themselves with a registration number only (no password, OTP
+or e-mail verification). The card must stay locked until the committee approves.
+"""
+
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import RATE, app
+
+
+@pytest.fixture
+def client():
+    # The public endpoints are rate limited per IP for real traffic; each test
+    # must start from a clean slate rather than inheriting another test's hits.
+    RATE.clear()
+    with TestClient(app) as test_client:
+        yield test_client
+    RATE.clear()
+
+
+def login(client):
+    response = client.post("/api/admin/login", json={"username": "testadmin", "password": "test-password-strong-1"})
+    assert response.status_code == 200
+    return {"X-CSRF-Token": response.json()["csrf"]}
+
+
+def department_id(client, headers, name="Portal Test Department"):
+    created = client.post("/api/admin/departments", json={"name": name}, headers=headers)
+    assert created.status_code in (200, 409)
+    for row in client.get("/api/admin/departments").json():
+        if row["name"] == name:
+            return row["id"]
+    raise AssertionError("department was not created")
+
+
+def submit(client, regno, dept_id, txn="PORTAL-TXN-1", student_id="PORTAL-ID-1"):
+    return client.post("/api/register", json={
+        "student_name": "Portal Student",
+        "registration_number": regno,
+        "student_id": student_id,
+        "session": "2022-2023",
+        "department_id": dept_id,
+        "transaction_id": txn,
+        "email": "portal@example.com",
+        "mobile": "01712345678",
+        "consent": True,
+    })
+
+
+def test_entering_a_registration_number_opens_a_profile_without_any_credential(client):
+    response = client.post("/api/student/entry", json={"registration_number": "  9001/22 "})
+    assert response.status_code == 200
+    state = response.json()
+    # Whitespace and case are normalised so the same student always lands on the
+    # same profile.
+    assert state["registration_number"] == "9001/22"
+    assert state["status"] == "Draft"
+    assert state["form_available"] is True
+    assert state["card_available"] is False
+    assert state["registration"] is None
+
+
+def test_returning_to_the_portal_reuses_the_same_profile(client):
+    first = client.post("/api/student/entry", json={"registration_number": "9002/22"}).json()
+    second = client.post("/api/student/entry", json={"registration_number": "9002/22"}).json()
+    assert first["entry_count"] == 1
+    assert second["entry_count"] == 2
+    assert second["registration_number"] == first["registration_number"]
+
+
+def test_an_invalid_registration_number_is_rejected(client):
+    for bad in ("!!", "  ", "a b c d!", "x"):
+        assert client.post("/api/student/entry", json={"registration_number": bad}).status_code == 422
+
+
+def test_submission_becomes_pending_and_the_card_stays_locked(client):
+    headers = login(client)
+    dept = department_id(client, headers)
+    assert client.post("/api/student/entry", json={"registration_number": "9003/22"}).status_code == 200
+
+    created = submit(client, "9003/22", dept, txn="PORTAL-TXN-3", student_id="PORTAL-ID-3")
+    assert created.status_code == 200
+    assert created.json()["registration_status"] == "Pending"
+
+    state = client.post("/api/student/entry", json={"registration_number": "9003/22"}).json()
+    assert state["status"] == "Pending"
+    assert state["card_available"] is False
+    assert state["registration"]["student_name"] == "Portal Student"
+
+    card = client.get("/api/student/card/9003/22")
+    assert card.status_code == 403
+    assert "approve" in card.json()["detail"].lower()
+
+
+def test_committee_sees_the_profile_and_one_click_approval_unlocks_the_card(client):
+    headers = login(client)
+    dept = department_id(client, headers)
+    client.post("/api/student/entry", json={"registration_number": "9004/22"})
+    assert submit(client, "9004/22", dept, txn="PORTAL-TXN-4", student_id="PORTAL-ID-4").status_code == 200
+
+    listing = client.get("/api/admin/profiles", params={"search": "9004/22"}).json()
+    assert listing["total"] == 1
+    row = listing["items"][0]
+    assert row["status"] == "Pending"
+    assert row["transaction_id"] == "PORTAL-TXN-4"
+    assert row["student_name"] == "Portal Student"
+
+    approved = client.post(f"/api/admin/profiles/{row['id']}/approve", json={}, headers=headers)
+    assert approved.status_code == 200
+    body = approved.json()
+    assert body["status"] == "Approved"
+    assert body["payment_status"] == "Approved"
+    assert body["seat_number"]
+
+    state = client.post("/api/student/entry", json={"registration_number": "9004/22"}).json()
+    assert state["status"] == "Approved"
+    assert state["card_available"] is True
+
+    card = client.get("/api/student/card/9004/22")
+    assert card.status_code == 200
+    card_body = card.json()
+    assert card_body["student"]["registration_number"] == "9004/22"
+    assert card_body["student"]["student_id"] == "PORTAL-ID-4"
+    assert card_body["student"]["department"] == "Portal Test Department"
+    assert card_body["student"]["seat_number"] == body["seat_number"]
+
+
+def test_rejection_requires_a_reason_and_keeps_the_card_locked(client):
+    headers = login(client)
+    dept = department_id(client, headers)
+    client.post("/api/student/entry", json={"registration_number": "9005/22"})
+    assert submit(client, "9005/22", dept, txn="PORTAL-TXN-5", student_id="PORTAL-ID-5").status_code == 200
+    row = client.get("/api/admin/profiles", params={"search": "9005/22"}).json()["items"][0]
+
+    assert client.post(f"/api/admin/profiles/{row['id']}/reject", json={}, headers=headers).status_code == 422
+    rejected = client.post(f"/api/admin/profiles/{row['id']}/reject", json={"reason": "Transaction not found on statement"}, headers=headers)
+    assert rejected.status_code == 200
+    assert rejected.json()["status"] == "Rejected"
+
+    state = client.post("/api/student/entry", json={"registration_number": "9005/22"}).json()
+    assert state["status"] == "Rejected"
+    assert state["card_available"] is False
+    assert state["registration"]["rejection_reason"] == "Transaction not found on statement"
+    assert client.get("/api/student/card/9005/22").status_code == 403
+
+
+def test_approving_before_the_form_is_submitted_is_refused(client):
+    headers = login(client)
+    client.post("/api/student/entry", json={"registration_number": "9006/22"})
+    row = client.get("/api/admin/profiles", params={"search": "9006/22"}).json()["items"][0]
+    assert row["status"] == "Draft"
+    refused = client.post(f"/api/admin/profiles/{row['id']}/approve", json={}, headers=headers)
+    assert refused.status_code == 409
+
+
+def test_profile_endpoints_require_an_admin_session(client):
+    assert client.get("/api/admin/profiles").status_code in (401, 403)
+    client.post("/api/student/entry", json={"registration_number": "9007/22"})
+    row_id = client.get("/api/admin/profiles").status_code  # still unauthenticated
+    assert row_id in (401, 403)
+
+
+def test_public_page_opens_with_the_registration_number_gate(client):
+    body = client.get("/").text
+    assert 'id="entry-card"' in body
+    assert 'id="entry-form"' in body
+    assert 'id="status-card"' in body
+    # The long form only appears after a registration number opens a profile.
+    assert 'class="card hidden" id="register-card"' in body
+    # ...and the number itself is locked to what the student entered.
+    assert 'readonly placeholder="University registration no."' in body
+    # The committee panel ships the profile approval view.
+    assert 'data-view="profiles"' in body
+    assert 'id="download-card"' in body or 'downloadInvitation' in body
