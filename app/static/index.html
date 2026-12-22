@@ -218,6 +218,133 @@ function spacedWidth(ctx, text, spacing){
   return width - spacing;
 }
 
+function bdtAmount(value){
+  // Money on the seal: thousand separators, no trailing ".00", 600 by default.
+  const numeric = Number(value);
+  const safe = Number.isFinite(numeric) && numeric > 0 ? numeric : 600;
+  const paisa = Math.round(safe * 100);
+  const whole = Math.floor(paisa / 100), cents = paisa % 100;
+  const grouped = String(whole).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return cents ? `${grouped}.${String(cents).padStart(2, '0')}` : grouped;
+}
+
+function arcText(ctx, text, cx, cy, radius, center, spacing){
+  // Seals set their caption on a shallow arc; each glyph is rotated to its
+  // tangent so the microtext stays even at print resolution.
+  const chars = [...text];
+  const advances = chars.map(ch => ctx.measureText(ch).width + spacing);
+  const total = advances.reduce((a, b) => a + b, 0) - spacing;
+  let angle = center - (total / radius) / 2;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  chars.forEach((ch, index) => {
+    const step = advances[index] / radius;
+    const mid = angle + step / 2;
+    ctx.save();
+    ctx.translate(cx + Math.cos(mid) * radius, cy + Math.sin(mid) * radius);
+    ctx.rotate(mid + Math.PI / 2);
+    ctx.fillText(ch, 0, 0);
+    ctx.restore();
+    angle += step;
+  });
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
+function drawPaidSeal(ctx, cx, cy, radius, options){
+  // Refined circular stamp: emerald body, triple gold borders, dotted security
+  // ring and a metallic gold "PAID" lockup with the paid amount below it.
+  const opts = options || {};
+  const C = CARD_COLORS;
+  const paid = opts.paid !== false;
+  const moneyFont = "'Noto Sans Bengali','Hind Siliguri','SolaimanLipi','Nirmala UI','Helvetica Neue',Arial,sans-serif";
+  const sans = "'Helvetica Neue', Arial, sans-serif";
+
+  ctx.save();
+  ctx.textAlign = 'center';
+
+  if(!paid){
+    // Never claim a payment the committee has not verified.
+    ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(251,248,240,0.95)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(11,59,46,0.35)'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(cx, cy, radius - 4, 0, Math.PI * 2); ctx.stroke();
+    ctx.save();
+    ctx.strokeStyle = 'rgba(212,175,55,0.55)'; ctx.lineWidth = 2.5;
+    ctx.setLineDash([2, 9]);
+    ctx.beginPath(); ctx.arc(cx, cy, radius - 20, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = C.muted; ctx.textBaseline = 'middle';
+    ctx.font = `700 22px ${sans}`;
+    ctx.fillText('PAYMENT', cx, cy - 18);
+    ctx.fillText('PENDING', cx, cy + 20);
+    ctx.restore();
+    return;
+  }
+
+  // Body: crisp emerald disc with a metallic sheen across the top-left.
+  ctx.textBaseline = 'alphabetic';
+  const disc = ctx.createLinearGradient(cx - radius, cy - radius, cx + radius, cy + radius);
+  disc.addColorStop(0, '#12503F'); disc.addColorStop(0.42, C.emerald); disc.addColorStop(1, C.emeraldDeep);
+  ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fillStyle = disc; ctx.fill();
+
+  const sheen = ctx.createLinearGradient(cx, cy - radius, cx + radius * 0.6, cy + radius);
+  sheen.addColorStop(0, 'rgba(255,255,255,0.10)'); sheen.addColorStop(0.5, 'rgba(255,255,255,0.015)');
+  sheen.addColorStop(1, 'rgba(0,0,0,0.10)');
+  ctx.beginPath(); ctx.arc(cx, cy, radius - 1, 0, Math.PI * 2);
+  ctx.fillStyle = sheen; ctx.fill();
+
+  // Triple border: gold ring, champagne hairline, dotted gold security ring.
+  ctx.strokeStyle = C.gold; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(cx, cy, radius - 5, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(241,227,184,0.9)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(cx, cy, radius - 14, 0, Math.PI * 2); ctx.stroke();
+  ctx.save();
+  ctx.strokeStyle = 'rgba(212,175,55,0.55)'; ctx.lineWidth = 3;
+  ctx.setLineDash([2, 9]);
+  ctx.beginPath(); ctx.arc(cx, cy, radius - 26, 0, Math.PI * 2); ctx.stroke();
+  ctx.restore();
+
+  // Arc caption, tucked between the lockup and the dotted ring.
+  ctx.fillStyle = 'rgba(241,227,184,0.92)'; ctx.font = `700 12.5px ${sans}`;
+  arcText(ctx, 'PAYMENT RECEIVED', cx, cy, radius - 44, -Math.PI / 2, 1.3);
+
+  // "PAID" in brushed gold.
+  const gold = ctx.createLinearGradient(cx - 78, cy - 58, cx + 78, cy - 8);
+  gold.addColorStop(0, '#FBF3DA'); gold.addColorStop(0.32, C.gold);
+  gold.addColorStop(0.55, '#A9852A'); gold.addColorStop(0.78, C.gold); gold.addColorStop(1, '#F7ECCB');
+  ctx.fillStyle = gold; ctx.font = `700 47px ${sans}`;
+  const paidText = 'PAID', paidSpacing = 5;
+  ctx.fillText(paidText, cx - spacedWidth(ctx, paidText, paidSpacing) / 2, cy - 16);
+
+  // Hairline separator, then the amount with a controlled gap after the ৳.
+  ctx.strokeStyle = 'rgba(212,175,55,0.55)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(cx - 48, cy + 5); ctx.lineTo(cx + 48, cy + 5); ctx.stroke();
+
+  const symbolText = '৳', digitsText = bdtAmount(opts.amount), symbolGap = 7;
+  let amountSize = 42;
+  while(amountSize > 14){
+    ctx.font = `800 ${amountSize}px ${moneyFont}`;
+    const width = ctx.measureText(symbolText).width + symbolGap + ctx.measureText(digitsText).width;
+    if(width <= radius * 1.42) break;   // long amounts shrink, never touch the border
+    amountSize -= 1;
+  }
+  ctx.font = `800 ${amountSize}px ${moneyFont}`;
+  const symbolWidth = ctx.measureText(symbolText).width;
+  const digitsWidth = ctx.measureText(digitsText).width;
+  const amountLeft = cx - (symbolWidth + symbolGap + digitsWidth) / 2;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = C.champagne;
+  ctx.fillText(symbolText, amountLeft, cy + 45);
+  ctx.fillText(digitsText, amountLeft + symbolWidth + symbolGap, cy + 45);
+  ctx.textAlign = 'center';
+
+  ctx.fillStyle = 'rgba(212,175,55,0.95)'; ctx.font = `700 11.5px ${sans}`;
+  spaced(ctx, 'FEE SETTLED', cx - spacedWidth(ctx, 'FEE SETTLED', 2.4) / 2, cy + 80, 2.4);
+
+  ctx.restore();
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+}
+
 function cardDate(value){
   const raw = String(value || '').slice(0, 10);
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
@@ -367,6 +494,14 @@ async function buildCardCanvas(data){
   x.fillStyle = C.muted; x.font = `400 21px 'Helvetica Neue', Arial, sans-serif`;
   const approvedOn = cardDate(data.approved_at);
   x.fillText(approvedOn ? `Committee verified on ${approvedOn}` : 'Committee verified', 110, badgeY + 108);
+
+  // ---- PAID seal (bottom-right of the main pass) -------------------------
+  const payment = data.payment || {};
+  drawPaidSeal(x, CARD_SPLIT - 250, 1086, 132, {
+    paid: payment.paid !== false,
+    amount: payment.amount
+  });
+  x.textAlign = 'left';
 
   // ---- footer ------------------------------------------------------------
   x.fillStyle = C.ink; x.font = `600 26px Georgia, serif`;

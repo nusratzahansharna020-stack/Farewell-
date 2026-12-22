@@ -377,3 +377,88 @@ def test_committee_panel_is_reachable_at_admin_and_committee(client):
         body = response.text
         assert "showAdmin()" in body
         assert "endsWith('/admin')" in body and "endsWith('/committee')" in body
+
+
+def _set_setting(key, value):
+    from app.db import SessionLocal
+    from app.models import Setting
+
+    with SessionLocal() as db:
+        row = db.get(Setting, key)
+        if row:
+            row.value = value
+        else:
+            db.add(Setting(key=key, value=value))
+        db.commit()
+
+
+def _approved_card(client, regno, headers, dept, txn, student_id):
+    client.post("/api/student/entry", json={"registration_number": regno})
+    assert submit(client, regno, dept, txn=txn, student_id=student_id).status_code == 200
+    profile = client.get("/api/admin/profiles", params={"search": regno}).json()["items"][0]
+    approved = client.post(f"/api/admin/profiles/{profile['id']}/approve", json={}, headers=headers)
+    assert approved.status_code == 200, approved.text
+    return client.get(f"/api/student/card/{regno}").json()
+
+
+def test_the_card_seal_falls_back_to_the_600_taka_default(client):
+    """No fee configured and no ledger amount recorded: the seal prints ৳600."""
+    _set_setting("registration_fee", "")
+    headers = login(client)
+    dept = department_id(client, headers)
+    card = _approved_card(client, "9040/22", headers, dept, "PORTAL-TXN-70", "PORTAL-ID-70")
+    payment = card["payment"]
+    assert payment["paid"] is True
+    assert payment["amount"] == 600
+    assert payment["currency"] == "BDT"
+    assert payment["symbol"] == "৳"
+    assert payment["status"] == "Approved"
+
+
+def test_the_card_seal_prints_the_amount_recorded_for_the_student(client):
+    """The configured fee is captured on the registration and drives the seal."""
+    _set_setting("registration_fee", "750")
+    try:
+        headers = login(client)
+        dept = department_id(client, headers)
+        card = _approved_card(client, "9041/22", headers, dept, "PORTAL-TXN-71", "PORTAL-ID-71")
+        assert card["payment"]["amount"] == 750
+        assert card["payment"]["paid"] is True
+    finally:
+        _set_setting("registration_fee", "")
+
+
+def test_a_refunded_registration_is_not_stamped_as_fully_paid(client):
+    from app.db import SessionLocal
+    from app.models import Registration
+
+    _set_setting("registration_fee", "")
+    headers = login(client)
+    dept = department_id(client, headers)
+    card = _approved_card(client, "9042/22", headers, dept, "PORTAL-TXN-72", "PORTAL-ID-72")
+    assert card["payment"]["amount"] == 600, "the recorded amount must not be rewritten by a refund"
+
+    with SessionLocal() as db:
+        reg = db.query(Registration).filter_by(registration_number="9042/22").one()
+        reg.refunded_amount = 200
+        db.commit()
+    partial = client.get("/api/student/card/9042/22").json()["payment"]
+    assert partial["amount"] == 400 and partial["paid"] is True
+
+    with SessionLocal() as db:
+        reg = db.query(Registration).filter_by(registration_number="9042/22").one()
+        reg.refunded_amount = 600
+        db.commit()
+    refunded = client.get("/api/student/card/9042/22").json()["payment"]
+    assert refunded["paid"] is False, "a fully refunded registration must not show a PAID seal"
+
+
+def test_the_card_renderer_draws_the_paid_seal(client):
+    page = client.get("/").text
+    assert "function drawPaidSeal(" in page
+    assert "function bdtAmount(" in page
+    assert "'PAYMENT RECEIVED'" in page or "PAYMENT RECEIVED" in page
+    assert "drawPaidSeal(x, CARD_SPLIT" in page
+    # The stub stays untouched: seat, registration id, QR and barcode still drawn.
+    for token in ("SEAT / SERIAL NO.", "REGISTRATION ID", "SCAN AT ENTRANCE", "barcode"):
+        assert token in page

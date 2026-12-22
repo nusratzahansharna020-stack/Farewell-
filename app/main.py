@@ -42,6 +42,8 @@ def get_db():
 # A registration number is the only thing a student types to open their record,
 # so it is normalised once here: " 123/22 " and "123/22" must be the same person.
 REGNO_PATTERN = re.compile(r"[A-Z0-9][A-Z0-9\-/.]{2,79}")
+# Printed on the card's PAID seal when no amount is recorded anywhere yet.
+DEFAULT_PAYMENT_AMOUNT = Decimal("600")
 
 def normalize_regno(raw) -> str:
     value = re.sub(r"\s+", "", str(raw or "")).upper()
@@ -746,6 +748,49 @@ def qr_data_uri(text):
     segno.make(text, error="m").save(buffer, kind="png", scale=12, border=2)
     return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
 
+def card_payment(db, reg, settings):
+    """The amount the invitation card's PAID seal prints.
+
+    Truth order: the verified payment row in the ledger → the amount captured on
+    the registration → the configured registration fee → the BDT default. The
+    refunded amount is netted out, so a refunded registration is never stamped as
+    fully paid, and the card never invents a payment that is not recorded.
+    """
+    verified = (db.query(Payment)
+                  .filter(Payment.registration_id == reg.id,
+                          Payment.kind == "payment",
+                          Payment.status == "Approved")
+                  .order_by(Payment.id.desc()).first())
+    candidates = [verified.amount if verified else None, reg.payment_amount]
+    try:
+        candidates.append(Decimal(str(settings.get("registration_fee") or "")))
+    except (InvalidOperation, ValueError):
+        pass
+    amount = None
+    for candidate in candidates:
+        if candidate is None:
+            continue
+        try:
+            value = Decimal(str(candidate))
+        except (InvalidOperation, ValueError):
+            continue
+        if value > 0:
+            amount = value
+            break
+    if amount is None:
+        amount = DEFAULT_PAYMENT_AMOUNT
+    refunded = Decimal(str(reg.refunded_amount or 0))
+    net = max(amount - refunded, Decimal("0"))
+    return {
+        "paid": bool(reg.payment_status == "Approved" and net > 0),
+        "amount": float(net if net > 0 else amount),
+        "refunded": float(refunded),
+        "currency": "BDT",
+        "symbol": "৳",
+        "method": reg.payment_method.display_name if reg.payment_method else "",
+        "status": reg.payment_status,
+    }
+
 @app.get("/api/student/card/{registration_number:path}")
 def student_card(registration_number: str, request: Request, db: Session=Depends(get_db)):
     """Data for the invitation card — refused unless the committee approved it."""
@@ -764,6 +809,7 @@ def student_card(registration_number: str, request: Request, db: Session=Depends
         "registration_id": reg.registration_id,
         "seat_number": reg.seat_number or "",
         "qr": qr_data_uri(f"{reg.registration_id} | {reg.registration_number}"),
+        "payment": card_payment(db, reg, settings),
         "event": public_event(settings),
         "student": {
             "name": reg.student_name,
