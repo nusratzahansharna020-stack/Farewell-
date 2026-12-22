@@ -322,11 +322,16 @@ async function loadProfiles(){
 
 async function approveProfile(id){
   if(!confirm('Approve this student? This confirms the submitted Transaction ID, allocates a seat and unlocks the invitation card.')) return;
+  const buttons=$$(`[data-approve="${id}"]`);
+  buttons.forEach(b=>{b.disabled=true;b.textContent='Approving…'});
   try{
     const row = await api(`/api/admin/profiles/${id}/approve`, {method:'POST', body:'{}'});
     toast(`${row.registration_number} approved${row.seat_number ? ' · seat ' + row.seat_number : ''}`);
     loadProfiles();
-  }catch(e){ toast(e.message); }
+  }catch(e){
+    buttons.forEach(b=>{b.disabled=false;b.textContent='Approve'});
+    toast(e.message);
+  }
 }
 
 function rejectProfile(id){

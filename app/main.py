@@ -368,7 +368,10 @@ def payment(rid: int,payload: dict,db: Session=Depends(get_db),user: Admin=Depen
 
 @app.post("/api/admin/registrations/{rid}/decision")
 def decision(rid: int,payload: dict,db: Session=Depends(get_db),user: Admin=Depends(require(P["registrations_decide"])),_: bool=Depends(require_csrf)):
-    r=db.query(Registration).options(joinedload(Registration.department)).filter_by(id=rid).with_for_update().first()
+    # Lock the registration row on its own: with an eager outer join PostgreSQL
+    # refuses the FOR UPDATE clause (0A000), which broke registration approval
+    # for the same reason it broke profile approval.
+    r=_lock_registration(db,rid)
     if not r: raise HTTPException(404,"Registration not found")
     status=payload.get("status")
     if status not in ["Approved","Rejected"]: raise HTTPException(422,"Invalid registration decision")
@@ -755,10 +758,28 @@ def admin_profiles(status: str="", search: str="", db: Session=Depends(get_db), 
         items = [i for i in items if needle in " ".join([i["registration_number"],i["student_name"],i["student_id"],i["transaction_id"]]).lower()]
     return {"total": len(items), "counts": counts, "items": items}
 
-def _profile_for_update(db, pid):
+def _lock_profile(db, pid):
+    """Row-lock a profile WITHOUT eager joins.
+
+    PostgreSQL rejects ``FOR UPDATE`` on the nullable side of an outer join
+    (SQLSTATE 0A000), and an eager ``joinedload`` turns the profile query into
+    exactly such an outer join. SQLite ignores the clause, which is why this
+    shape has to stay join-free: the statement must remain valid on PostgreSQL
+    (production) as well as on the disposable test database.
+    """
+    profile = db.query(StudentProfile).filter_by(id=pid).with_for_update().first()
+    if not profile: raise HTTPException(404,"Student profile not found")
+    return profile
+
+def _lock_registration(db, rid):
+    """Same reasoning as _lock_profile: lock the row on its own, join later."""
+    return db.query(Registration).filter_by(id=rid).with_for_update().first()
+
+def _profile_view(db, pid):
+    """Read the profile with the joins needed to render it (no lock involved)."""
     profile = (db.query(StudentProfile)
                  .options(joinedload(StudentProfile.registration).joinedload(Registration.department))
-                 .filter_by(id=pid).with_for_update().first())
+                 .filter_by(id=pid).first())
     if not profile: raise HTTPException(404,"Student profile not found")
     return profile
 
@@ -766,8 +787,10 @@ def _profile_for_update(db, pid):
 def approve_profile(pid: int, payload: dict, db: Session=Depends(get_db),
                     user: Admin=Depends(require(P["registrations_decide"])), _: bool=Depends(require_csrf)):
     """One click: confirm the submitted transaction and approve the registration."""
-    profile = _profile_for_update(db,pid)
-    reg = profile.registration
+    profile = _lock_profile(db,pid)
+    if not profile.registration_id:
+        raise HTTPException(409,"This student has not submitted the registration form yet")
+    reg = _lock_registration(db,profile.registration_id)
     if not reg: raise HTTPException(409,"This student has not submitted the registration form yet")
     verify_payment_for_approval(db,reg,user)
     grant_approval(db,reg,user)
@@ -777,15 +800,17 @@ def approve_profile(pid: int, payload: dict, db: Session=Depends(get_db),
         if "seat" in str(exc).lower() or "unique" in str(exc).lower():
             raise HTTPException(409,"Seat allocation conflicted with another assignment; retry the operation")
         raise
-    return profile_admin_row(_profile_for_update(db,pid))
+    return profile_admin_row(_profile_view(db,pid))
 
 @app.post("/api/admin/profiles/{pid}/reject")
 def reject_profile(pid: int, payload: dict, db: Session=Depends(get_db),
                    user: Admin=Depends(require(P["registrations_decide"])), _: bool=Depends(require_csrf)):
     reason = str(payload.get("reason") or "").strip()
     if not reason: raise HTTPException(422,"A rejection reason is required")
-    profile = _profile_for_update(db,pid)
-    reg = profile.registration
+    profile = _lock_profile(db,pid)
+    if not profile.registration_id:
+        raise HTTPException(409,"This student has not submitted the registration form yet")
+    reg = _lock_registration(db,profile.registration_id)
     if not reg: raise HTTPException(409,"This student has not submitted the registration form yet")
     reg.registration_status = "Rejected"
     reg.rejection_reason = reason[:1000]
@@ -794,4 +819,4 @@ def reject_profile(pid: int, payload: dict, db: Session=Depends(get_db),
         if not db.query(NotificationLog).filter_by(idempotency_key=f"rejection:{reg.id}:{channel}").first():
             dispatch(db,reg,channel,"rejection")
     db.commit()
-    return profile_admin_row(_profile_for_update(db,pid))
+    return profile_admin_row(_profile_view(db,pid))
