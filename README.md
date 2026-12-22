@@ -23,7 +23,7 @@ cp .env.example .env
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Open `http://localhost:8000`. `.env` is loaded automatically. The committee dashboard is reachable at **`/admin`** (a bookmarkable deep link that opens the sign-in panel) or from the "Committee sign in" button on the public page — both serve the same single-page app. Committee sign-in uses `ADMIN_USERNAME` and `ADMIN_PASSWORD` from `.env` on first startup. Existing admin credentials are never changed by startup. If no admin password is configured on an empty database, a one-time random bootstrap password is written to the server log; set a proper password in `.env` before first startup instead.
+Open `http://localhost:8000`. `.env` is loaded automatically. The committee dashboard is reachable at **`/admin`** or **`/committee`** — bookmarkable deep links that open the sign-in panel. The public pages deliberately carry **no link** to it. Committee sign-in uses `ADMIN_USERNAME` and `ADMIN_PASSWORD` from `.env` on first startup. Existing admin credentials are never changed by startup. If no admin password is configured on an empty database, a one-time random bootstrap password is written to the server log; set a proper password in `.env` before first startup instead.
 
 ### Docker deployment
 
@@ -97,6 +97,8 @@ The public page opens with a single field: the student's registration number. No
 3. **Committee review** — the admin panel has a **Student profiles** view listing every registration number with name, Transaction ID, status and one-click **Approve** / **Reject** (with a reason).
 4. **Approved** — reopening the registration number shows the *Approved* badge and unlocks **Download invitation card**, a printable PNG (Tongi Govt. College — বার্ষিক বিদায় সংবর্ধনা অনুষ্ঠান ২০২২–২০২৩, name, registration number, student ID, department, session, seat and an APPROVED seal).
 5. **Pending / Rejected** — the card endpoint answers `403` and no download button is rendered, so an unapproved card cannot be produced by calling the API directly.
+6. **Seat / serial number** — assigned automatically when the committee approves (never typed by hand), stored on `registrations.seat_number` and returned unchanged on every later read, so a re-downloaded pass always shows the same number. The `seat_format` setting picks the style: `serial` (default — `01`, `02`, `03`) or `prefix` (`A-01`, `SL-001`, using `seat_prefixes`, `seat_start`, `seats_per_prefix`). Numbers already taken are skipped, and a unique constraint on `registrations.seat_number` makes a duplicate impossible even under concurrent approvals. Existing seats are never renumbered.
+7. **The pass itself** — a business-class boarding pass: emerald/gold/ivory palette, guilloché watermark, dashed perforation with torn notches, main pass plus a tear-off stub showing the serial in large type, the registration id and a **QR code** (generated on our own server with `segno`, encoding `registration_id | registration_number`; no third-party service). Rendered at 2400×1500 and downloadable as PNG, or opened for print/PDF.
 
 The card data is served by `GET /api/student/card/{registration_number}` only while `registration_status == "Approved"`; the PNG itself is drawn in the browser so no extra server dependency is needed. Status always comes from the registration row, so a profile can never claim approval the committee did not grant.
 
@@ -113,7 +115,8 @@ Install the app dependencies plus `pytest` and `httpx`, then run `python -m pyte
 
 ## API outline
 
-- Public: `GET /api/public-config`, `POST /api/register`, `POST /api/student/entry`, `GET /api/student/status`, `GET /api/student/card/{registration_number}`
+- Public: `GET /api/public-config`, `POST /api/register`, `POST /api/student/entry`, `GET /api/student/status`, `GET /api/student/card/{registration_number}` (card JSON, includes the seat and a QR data URI)
+- Committee entry points: `GET /admin`, `GET /committee` (both serve the app and open the sign-in panel; nothing on the public pages links to them)
 - Admin: `POST /api/admin/login`, `/logout`, `/me`, `/summary`, `/registrations`, `/registrations/{id}`, payment/decision/seat routes, `/profiles` plus `/profiles/{id}/approve` and `/profiles/{id}/reject`, settings, departments, notifications/retry, audit, exports, and `/health`.
 - Admin endpoints require the signed session. Admin mutation endpoints require `X-CSRF-Token` from login/me.
 

@@ -286,3 +286,94 @@ def test_profile_reject_statements_are_valid_on_postgresql(client, postgres_stat
     assert rejected.json()["status"] == "Rejected"
     offenders = [sql for sql in postgres_statements if "FOR UPDATE" in sql and "OUTER JOIN" in sql]
     assert not offenders, "PostgreSQL would reject this statement (0A000): " + (offenders[0] if offenders else "")
+
+
+def test_serial_numbers_are_generated_automatically_and_stay_stable(client):
+    """Approving assigns the next serial; it never has to be typed by an admin."""
+    headers = login(client)
+    dept = department_id(client, headers)
+    seats = []
+    for index, regno in enumerate(["9030/22", "9031/22"], start=1):
+        client.post("/api/student/entry", json={"registration_number": regno})
+        assert submit(client, regno, dept, txn=f"PORTAL-TXN-4{index}", student_id=f"PORTAL-ID-4{index}").status_code == 200
+        row = client.get("/api/admin/profiles", params={"search": regno}).json()["items"][0]
+        approved = client.post(f"/api/admin/profiles/{row['id']}/approve", json={}, headers=headers)
+        assert approved.status_code == 200, approved.text
+        seats.append(approved.json()["seat_number"])
+
+    assert len(set(seats)) == 2, seats
+    assert all(seat.isdigit() for seat in seats), seats          # default format is a plain serial
+    assert all(len(seat) >= 2 for seat in seats), seats          # zero padded: 01, 02 …
+    assert int(seats[1]) == int(seats[0]) + 1, seats             # strictly sequential, no gaps
+
+    # The serial is stored permanently: every later read returns the same value.
+    first = client.post("/api/student/entry", json={"registration_number": "9030/22"}).json()
+    second = client.post("/api/student/entry", json={"registration_number": "9031/22"}).json()
+    assert first["registration"]["seat_number"] == seats[0]
+    assert second["registration"]["seat_number"] == seats[1]
+    card = client.get("/api/student/card/9030/22").json()
+    assert card["seat_number"] == seats[0]
+
+
+def test_prefix_seat_format_is_configurable(client):
+    from app.db import SessionLocal
+    from app.models import Setting
+
+    from app.db import SessionLocal as _Session
+    headers = login(client)
+    dept = department_id(client, headers)
+
+    with _Session() as db:
+        row = db.get(Setting, "seat_format")
+        if row:
+            row.value = "prefix"
+        else:
+            db.add(Setting(key="seat_format", value="prefix"))
+        db.commit()
+    try:
+        client.post("/api/student/entry", json={"registration_number": "9032/22"})
+        assert submit(client, "9032/22", dept, txn="PORTAL-TXN-50", student_id="PORTAL-ID-50").status_code == 200
+        profile = client.get("/api/admin/profiles", params={"search": "9032/22"}).json()["items"][0]
+        approved = client.post(f"/api/admin/profiles/{profile['id']}/approve", json={}, headers=headers)
+        assert approved.status_code == 200, approved.text
+        import re as _re
+        assert _re.fullmatch(r"[A-Z0-9]+-\d{2,}", approved.json()["seat_number"]), approved.json()["seat_number"]
+    finally:
+        with _Session() as db:
+            row = db.get(Setting, "seat_format")
+            if row:
+                row.value = "serial"
+                db.commit()
+
+
+def test_invitation_card_carries_the_seat_and_a_qr_code(client):
+    headers = login(client)
+    dept = department_id(client, headers)
+    client.post("/api/student/entry", json={"registration_number": "9033/22"})
+    assert submit(client, "9033/22", dept, txn="PORTAL-TXN-60", student_id="PORTAL-ID-60").status_code == 200
+    profile = client.get("/api/admin/profiles", params={"search": "9033/22"}).json()["items"][0]
+    client.post(f"/api/admin/profiles/{profile['id']}/approve", json={}, headers=headers)
+
+    card = client.get("/api/student/card/9033/22").json()
+    assert card["seat_number"]
+    assert card["qr"].startswith("data:image/png;base64,")
+    import base64
+    png = base64.b64decode(card["qr"].split(",", 1)[1])
+    assert png.startswith(b"\x89PNG\r\n\x1a\n")
+    assert len(png) > 100
+
+
+def test_public_pages_no_longer_advertise_the_committee_sign_in(client):
+    markup = client.get("/").text.split("<script>")[0]
+    assert "Committee sign in" not in markup
+    assert 'id="admin-toggle"' not in markup
+    assert "<header class=\"topbar\">" in markup
+
+
+def test_committee_panel_is_reachable_at_admin_and_committee(client):
+    for path in ("/admin", "/committee"):
+        response = client.get(path)
+        assert response.status_code == 200
+        body = response.text
+        assert "showAdmin()" in body
+        assert "endsWith('/admin')" in body and "endsWith('/committee')" in body
