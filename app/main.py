@@ -31,7 +31,7 @@ if not ensure_dir(UPLOAD_DIR):
     log.warning("Upload directory %s is not writable; banner uploads will be unavailable",UPLOAD_DIR)
 app.mount("/uploads",StaticFiles(directory=UPLOAD_DIR,check_dir=False),name="uploads")
 
-BASE_SETTINGS={"event_name":"University Annual Farewell Ceremony","event_description":"Celebrate the graduating session together.","event_date":"","event_time":"","event_end_time":"","event_venue":"","venue_address":"","registration_start":"","registration_deadline":"","bkash_number":"","registration_fee":"","payment_type":"Send Money","payment_instructions":"Pay the registration fee via bKash, then submit the Transaction ID. Keep your transaction details. Never share your PIN or OTP.","whatsapp_group_link":"","event_banner_url":"","seat_prefixes":"A,B","seat_start":"1","seats_per_prefix":"50","seat_format":"serial","approval_template":DEFAULT_TEMPLATE,"benefit_options":"Farewell Crest / Souvenir,Food Package,Gift Items,Event Kit,Certificate,Photography Access"}
+BASE_SETTINGS={"ticket_header":"BOARDING PASS","ticket_subtitle":"FAREWELL CEREMONY • FIRST CLASS TICKET","event_title_en":"Farewell Ceremony","event_title_bn":"বার্ষিক বিদায় সংবর্ধনা অনুষ্ঠান","event_day":"","checkin_time":"","boarding_time":"","venue_room":"","dress_code":"Formal / Traditional","card_paid_amount":"","rsvp_contacts":"","card_footer_note":"","event_name":"University Annual Farewell Ceremony","event_description":"Celebrate the graduating session together.","event_date":"","event_time":"","event_end_time":"","event_venue":"","venue_address":"","registration_start":"","registration_deadline":"","bkash_number":"","registration_fee":"","payment_type":"Send Money","payment_instructions":"Pay the registration fee via bKash, then submit the Transaction ID. Keep your transaction details. Never share your PIN or OTP.","whatsapp_group_link":"","event_banner_url":"","seat_prefixes":"A,B","seat_start":"1","seats_per_prefix":"50","seat_format":"serial","approval_template":DEFAULT_TEMPLATE,"benefit_options":"Farewell Crest / Souvenir,Food Package,Gift Items,Event Kit,Certificate,Photography Access"}
 
 def get_db():
     db=SessionLocal()
@@ -51,10 +51,44 @@ def normalize_regno(raw) -> str:
         raise HTTPException(422, "Enter a valid registration number (3-80 letters, digits, - / .)")
     return value
 
+def parse_rsvp(raw):
+    """Turn the RSVP textarea into [{name, phone}] pairs for the card stub.
+
+    One contact per line: ``Name | 01712345678`` (a dash or dash-like separator
+    works too). A line without a separator is kept as a name only, so a partial
+    list never breaks the card.
+    """
+    contacts = []
+    for line in str(raw or "").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        name, phone = line, ""
+        for separator in ("|", "—", "–", "·"):
+            if separator in line:
+                name, phone = line.split(separator, 1)
+                break
+        else:
+            if " - " in line:
+                name, phone = line.split(" - ", 1)
+        name, phone = name.strip()[:80], phone.strip()[:40]
+        if name or phone:
+            contacts.append({"name": name, "phone": phone})
+        if len(contacts) == 4:
+            break
+    return contacts
+
 def public_event(settings):
     """Event facts the student pages and the invitation card are allowed to show."""
-    keys = ("event_name", "event_date", "event_time", "event_end_time", "event_venue", "venue_address", "whatsapp_group_link")
-    return {k: settings.get(k, BASE_SETTINGS.get(k, "")) for k in keys}
+    keys = ("event_name", "event_date", "event_time", "event_end_time", "event_venue", "venue_address",
+            "whatsapp_group_link", "ticket_header", "ticket_subtitle", "event_title_en", "event_title_bn",
+            "event_day", "checkin_time", "boarding_time", "venue_room", "dress_code", "card_footer_note")
+    event = {k: settings.get(k, BASE_SETTINGS.get(k, "")) for k in keys}
+    # Boarding time falls back to the configured starting time so older installs
+    # keep showing the right hour without touching any new field.
+    event["boarding_time"] = event.get("boarding_time") or event.get("event_time") or ""
+    event["rsvp"] = parse_rsvp(settings.get("rsvp_contacts"))
+    return event
 
 def profile_state(db, profile):
     """Everything the portal shows for one registration number.
@@ -749,13 +783,22 @@ def qr_data_uri(text):
     return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
 
 def card_payment(db, reg, settings):
-    """The amount the invitation card's PAID seal prints.
+    """The amount the invitation card's PAID stamp prints.
 
-    Truth order: the verified payment row in the ledger → the amount captured on
-    the registration → the configured registration fee → the BDT default. The
-    refunded amount is netted out, so a refunded registration is never stamped as
-    fully paid, and the card never invents a payment that is not recorded.
+    An amount typed into the admin panel's boarding-pass settings wins, because
+    the committee may charge a different fee than the ledger shows. Otherwise the
+    truth order is: the verified payment row → the amount captured on the
+    registration → the configured registration fee → the BDT default. Refunds are
+    netted out, so a refunded registration is never stamped as fully paid.
     """
+    override = None
+    try:
+        typed = Decimal(str(settings.get("card_paid_amount") or "").replace(",", "").strip())
+        if typed > 0:
+            override = typed
+    except (InvalidOperation, ValueError):
+        override = None
+
     verified = (db.query(Payment)
                   .filter(Payment.registration_id == reg.id,
                           Payment.kind == "payment",
@@ -779,7 +822,12 @@ def card_payment(db, reg, settings):
             break
     if amount is None:
         amount = DEFAULT_PAYMENT_AMOUNT
+
     refunded = Decimal(str(reg.refunded_amount or 0))
+    if override is not None:
+        amount, source, refunded = override, "admin", Decimal("0")
+    else:
+        source = "ledger"
     net = max(amount - refunded, Decimal("0"))
     return {
         "paid": bool(reg.payment_status == "Approved" and net > 0),
@@ -789,6 +837,7 @@ def card_payment(db, reg, settings):
         "symbol": "৳",
         "method": reg.payment_method.display_name if reg.payment_method else "",
         "status": reg.payment_status,
+        "source": source,
     }
 
 @app.get("/api/student/card/{registration_number:path}")
