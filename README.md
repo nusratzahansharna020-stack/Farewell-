@@ -98,9 +98,11 @@ The public page opens with a single field: the student's registration number. No
 4. **Approved** — reopening the registration number shows the *Approved* badge and unlocks **Download invitation card**, a printable PNG (Tongi Govt. College — বার্ষিক বিদায় সংবর্ধনা অনুষ্ঠান ২০২২–২০২৩, name, registration number, student ID, department, session, seat and an APPROVED seal).
 5. **Pending / Rejected** — the card endpoint answers `403` and no download button is rendered, so an unapproved card cannot be produced by calling the API directly.
 6. **Seat / serial number** — assigned automatically when the committee approves (never typed by hand), stored on `registrations.seat_number` and returned unchanged on every later read, so a re-downloaded pass always shows the same number. The `seat_format` setting picks the style: `serial` (default — `01`, `02`, `03`) or `prefix` (`A-01`, `SL-001`, using `seat_prefixes`, `seat_start`, `seats_per_prefix`). Numbers already taken are skipped, and a unique constraint on `registrations.seat_number` makes a duplicate impossible even under concurrent approvals. Existing seats are never renumbered.
-7. **The pass itself** — a business-class boarding pass: emerald/gold/ivory palette, guilloché watermark, dashed perforation with torn notches, main pass plus a tear-off stub showing the serial in large type, the registration id and a **QR code** (generated on our own server with `segno`, encoding `registration_id | registration_number`; no third-party service). Rendered at 2400×1500 and downloadable as PNG, or opened for print/PDF.
+7. **The pass itself** — a business-class boarding pass: emerald/gold/ivory palette, guilloché watermark, dashed perforation with torn notches, main pass plus a tear-off stub showing the serial in large type, the registration id and a **QR code** (generated on our own server with `segno`, encoding `registration_id | registration_number`; no third-party service). The main pass carries the committee's metallic `✓ VERIFIED · APPROVED` badge on the left and a circular **`PAID` seal** — triple gold borders, dotted security ring, arc microtext, the paid amount in Bengali taka (`৳600`, `৳1,200`, …) and a `FEE SETTLED` caption — on the right. Rendered at 2400×1500 and downloadable as PNG, or opened for print/PDF.
 
 The card data is served by `GET /api/student/card/{registration_number}` only while `registration_status == "Approved"`; the PNG itself is drawn in the browser so no extra server dependency is needed. Status always comes from the registration row, so a profile can never claim approval the committee did not grant.
+
+The seal's amount comes from the same endpoint in a `payment` block: the verified `payments` ledger row first, then `registrations.payment_amount` (the fee captured at submission), then the configured `registration_fee`, then a `৳600` default. Refunds are netted out — a partially refunded registration prints the remaining amount, and a fully refunded one falls back to a `PAYMENT PENDING` ring instead of a paid seal.
 
 ## Workflow
 
@@ -115,7 +117,7 @@ Install the app dependencies plus `pytest` and `httpx`, then run `python -m pyte
 
 ## API outline
 
-- Public: `GET /api/public-config`, `POST /api/register`, `POST /api/student/entry`, `GET /api/student/status`, `GET /api/student/card/{registration_number}` (card JSON, includes the seat and a QR data URI)
+- Public: `GET /api/public-config`, `POST /api/register`, `POST /api/student/entry`, `GET /api/student/status`, `GET /api/student/card/{registration_number}` (card JSON: seat, QR data URI and the `payment` block behind the PAID seal)
 - Committee entry points: `GET /admin`, `GET /committee` (both serve the app and open the sign-in panel; nothing on the public pages links to them)
 - Admin: `POST /api/admin/login`, `/logout`, `/me`, `/summary`, `/registrations`, `/registrations/{id}`, payment/decision/seat routes, `/profiles` plus `/profiles/{id}/approve` and `/profiles/{id}/reject`, settings, departments, notifications/retry, audit, exports, and `/health`.
 - Admin endpoints require the signed session. Admin mutation endpoints require `X-CSRF-Token` from login/me.
