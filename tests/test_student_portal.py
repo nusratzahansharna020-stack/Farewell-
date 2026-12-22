@@ -174,3 +174,33 @@ def test_public_page_opens_with_the_registration_number_gate(client):
     # The committee panel ships the profile approval view.
     assert 'data-view="profiles"' in body
     assert 'id="download-card"' in body or 'downloadInvitation' in body
+
+
+def test_registration_window_errors_name_the_boundary_date(client):
+    """A closed window must say when it opens/closes instead of a bare refusal."""
+    from datetime import date, timedelta
+
+    from app.db import SessionLocal
+    from app.models import Setting
+
+    future = (date.today() + timedelta(days=30)).isoformat()
+    with SessionLocal() as db:
+        row = db.get(Setting, "registration_start")
+        if row:
+            row.value = future
+        else:
+            db.add(Setting(key="registration_start", value=future))
+        db.commit()
+    try:
+        headers = login(client)
+        dept = department_id(client, headers)
+        refused = submit(client, "9010/22", dept, txn="PORTAL-TXN-10", student_id="PORTAL-ID-10")
+        assert refused.status_code == 403
+        assert future in refused.json()["detail"]
+        assert "opens on" in refused.json()["detail"].lower()
+    finally:
+        with SessionLocal() as db:
+            row = db.get(Setting, "registration_start")
+            if row:
+                row.value = ""
+                db.commit()

@@ -218,13 +218,17 @@ def register(request: Request, payload: dict, db: Session=Depends(get_db)):
     if payload.get("consent") not in (True,"true","on",1): raise HTTPException(422,"Communication consent is required")
     settings={s.key:s.value for s in db.query(Setting).all()}
     today=datetime.now(ZoneInfo("Asia/Dhaka")).date()
-    for key, message, is_deadline in [("registration_start","Registration has not opened yet.",False),("registration_deadline","The registration deadline has passed.",True)]:
+    for key, is_deadline in [("registration_start",False),("registration_deadline",True)]:
         raw=settings.get(key,"")
         if raw:
-            try:
-                boundary=datetime.fromisoformat(raw[:10]).date()
-                if (not is_deadline and today < boundary) or (is_deadline and today > boundary): raise HTTPException(403,message)
+            try: boundary=datetime.fromisoformat(raw[:10]).date()
             except ValueError: raise HTTPException(500,"Registration date settings must use YYYY-MM-DD")
+            # Say *when* instead of a bare "not open yet": a student should not have
+            # to guess the window, and the committee can see the exact boundary.
+            if not is_deadline and today < boundary:
+                raise HTTPException(403,f"Registration opens on {boundary.isoformat()}. Please come back on or after that date.")
+            if is_deadline and today > boundary:
+                raise HTTPException(403,f"The registration deadline ({boundary.isoformat()}) has passed.")
     dept=db.get(Department,int(payload["department_id"]))
     if not dept or not dept.active: raise HTTPException(422,"Select an available department")
     if db.query(Registration).filter(or_(func.lower(Registration.registration_number)==regno.lower(),func.lower(Registration.student_id)==sid.lower())).first(): raise HTTPException(409,"A registration already exists for this registration number or student ID")
