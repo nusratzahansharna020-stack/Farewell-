@@ -204,3 +204,85 @@ def test_registration_window_errors_name_the_boundary_date(client):
             if row:
                 row.value = ""
                 db.commit()
+
+
+@pytest.fixture
+def postgres_statements():
+    """Compile every ORM statement the app emits for the PostgreSQL dialect.
+
+    PostgreSQL rejects ``FOR UPDATE`` on the nullable side of an outer join
+    (SQLSTATE 0A000). SQLite silently accepts it, so ``joinedload(...)
+    .with_for_update()`` passes locally and returns 500 in production — exactly
+    how the Student Profile "Approve" button broke while the suite stayed green.
+    """
+    from sqlalchemy import event
+    from sqlalchemy.dialects import postgresql
+
+    from app.db import SessionLocal
+
+    collected = []
+
+    def spy(state):
+        try:
+            collected.append(str(state.statement.compile(dialect=postgresql.dialect())))
+        except Exception as exc:  # a compile failure is itself a finding
+            collected.append("COMPILE-FAIL " + str(exc))
+
+    event.listen(SessionLocal, "do_orm_execute", spy)
+    try:
+        yield collected
+    finally:
+        event.remove(SessionLocal, "do_orm_execute", spy)
+
+
+def test_profile_approval_statements_are_valid_on_postgresql(client, postgres_statements):
+    headers = login(client)
+    dept = department_id(client, headers)
+    client.post("/api/student/entry", json={"registration_number": "9020/22"})
+    assert submit(client, "9020/22", dept, txn="PORTAL-TXN-20", student_id="PORTAL-ID-20").status_code == 200
+    row = client.get("/api/admin/profiles", params={"search": "9020/22"}).json()["items"][0]
+
+    postgres_statements.clear()
+    approved = client.post(f"/api/admin/profiles/{row['id']}/approve", json={}, headers=headers)
+    assert approved.status_code == 200, approved.text
+    assert approved.json()["status"] == "Approved"
+
+    offenders = [sql for sql in postgres_statements if "FOR UPDATE" in sql and "OUTER JOIN" in sql]
+    assert not offenders, "PostgreSQL would reject this statement (0A000): " + (offenders[0] if offenders else "")
+
+    # The approval must survive a re-fetch, and unlock the student's card.
+    assert client.get("/api/admin/profiles", params={"search": "9020/22"}).json()["items"][0]["status"] == "Approved"
+    state = client.post("/api/student/entry", json={"registration_number": "9020/22"}).json()
+    assert state["status"] == "Approved" and state["card_available"] is True
+    assert client.get("/api/student/card/9020/22").status_code == 200
+
+
+def test_registration_decision_statements_are_valid_on_postgresql(client, postgres_statements):
+    headers = login(client)
+    dept = department_id(client, headers)
+    assert submit(client, "9021/22", dept, txn="PORTAL-TXN-21", student_id="PORTAL-ID-21").status_code == 200
+    row = client.get("/api/admin/registrations", params={"search": "9021/22"}).json()["items"][0]
+    assert client.post(f"/api/admin/registrations/{row['id']}/payment", json={"status": "Approved"}, headers=headers).status_code == 200
+
+    postgres_statements.clear()
+    decided = client.post(f"/api/admin/registrations/{row['id']}/decision", json={"status": "Approved"}, headers=headers)
+    assert decided.status_code == 200, decided.text
+    assert decided.json()["registration_status"] == "Approved"
+
+    offenders = [sql for sql in postgres_statements if "FOR UPDATE" in sql and "OUTER JOIN" in sql]
+    assert not offenders, "PostgreSQL would reject this statement (0A000): " + (offenders[0] if offenders else "")
+
+
+def test_profile_reject_statements_are_valid_on_postgresql(client, postgres_statements):
+    headers = login(client)
+    dept = department_id(client, headers)
+    client.post("/api/student/entry", json={"registration_number": "9022/22"})
+    assert submit(client, "9022/22", dept, txn="PORTAL-TXN-22", student_id="PORTAL-ID-22").status_code == 200
+    row = client.get("/api/admin/profiles", params={"search": "9022/22"}).json()["items"][0]
+
+    postgres_statements.clear()
+    rejected = client.post(f"/api/admin/profiles/{row['id']}/reject", json={"reason": "Transaction not found"}, headers=headers)
+    assert rejected.status_code == 200, rejected.text
+    assert rejected.json()["status"] == "Rejected"
+    offenders = [sql for sql in postgres_statements if "FOR UPDATE" in sql and "OUTER JOIN" in sql]
+    assert not offenders, "PostgreSQL would reject this statement (0A000): " + (offenders[0] if offenders else "")
