@@ -1,4 +1,4 @@
-import os, re, json, csv, io, secrets, logging, time
+import os, re, json, csv, io, base64, secrets, logging, time
 from decimal import Decimal, InvalidOperation
 from zoneinfo import ZoneInfo
 from datetime import datetime, timedelta, timezone
@@ -31,7 +31,7 @@ if not ensure_dir(UPLOAD_DIR):
     log.warning("Upload directory %s is not writable; banner uploads will be unavailable",UPLOAD_DIR)
 app.mount("/uploads",StaticFiles(directory=UPLOAD_DIR,check_dir=False),name="uploads")
 
-BASE_SETTINGS={"event_name":"University Annual Farewell Ceremony","event_description":"Celebrate the graduating session together.","event_date":"","event_time":"","event_end_time":"","event_venue":"","venue_address":"","registration_start":"","registration_deadline":"","bkash_number":"","registration_fee":"","payment_type":"Send Money","payment_instructions":"Pay the registration fee via bKash, then submit the Transaction ID. Keep your transaction details. Never share your PIN or OTP.","whatsapp_group_link":"","event_banner_url":"","seat_prefixes":"A,B","seat_start":"1","seats_per_prefix":"50","approval_template":DEFAULT_TEMPLATE,"benefit_options":"Farewell Crest / Souvenir,Food Package,Gift Items,Event Kit,Certificate,Photography Access"}
+BASE_SETTINGS={"event_name":"University Annual Farewell Ceremony","event_description":"Celebrate the graduating session together.","event_date":"","event_time":"","event_end_time":"","event_venue":"","venue_address":"","registration_start":"","registration_deadline":"","bkash_number":"","registration_fee":"","payment_type":"Send Money","payment_instructions":"Pay the registration fee via bKash, then submit the Transaction ID. Keep your transaction details. Never share your PIN or OTP.","whatsapp_group_link":"","event_banner_url":"","seat_prefixes":"A,B","seat_start":"1","seats_per_prefix":"50","seat_format":"serial","approval_template":DEFAULT_TEMPLATE,"benefit_options":"Farewell Crest / Souvenir,Food Package,Gift Items,Event Kit,Certificate,Photography Access"}
 
 def get_db():
     db=SessionLocal()
@@ -183,8 +183,12 @@ def home():
     with open(INDEX_HTML,encoding="utf8") as f: return f.read()
 
 @app.get("/admin",response_class=HTMLResponse)
+@app.get("/committee",response_class=HTMLResponse)
 def admin_page():
-    """Deep link that serves the same single page app and opens the sign-in panel."""
+    """Deep links that serve the single page app and open the committee sign-in panel.
+
+    The public pages no longer link here; the committee bookmarks this URL.
+    """
     with open(INDEX_HTML,encoding="utf8") as f: return f.read()
 
 @app.get("/health")
@@ -393,12 +397,42 @@ def decision(rid: int,payload: dict,db: Session=Depends(get_db),user: Admin=Depe
         raise
     return reg_json(db.query(Registration).options(joinedload(Registration.department)).filter_by(id=rid).first())
 
+SEAT_FORMATS=("serial","prefix")
+
+def seat_settings(db):
+    values={s.key:s.value for s in db.query(Setting).all()}
+    def number(key, fallback):
+        try: return int(str(values.get(key) or fallback))
+        except ValueError: raise HTTPException(500,f"Setting {key} must be a whole number")
+    return {
+        "format": (values.get("seat_format") or BASE_SETTINGS["seat_format"]).strip().lower(),
+        "prefixes": [x.strip() for x in (values.get("seat_prefixes") or BASE_SETTINGS["seat_prefixes"]).split(",") if x.strip()],
+        "start": number("seat_start", BASE_SETTINGS["seat_start"]),
+        "capacity": number("seats_per_prefix", BASE_SETTINGS["seats_per_prefix"]),
+    }
+
 def next_seat(db):
-    settings={s.key:s.value for s in db.query(Setting).all()}; prefixes=[x.strip() for x in settings.get("seat_prefixes","A,B").split(",") if x.strip()]; start=int(settings.get("seat_start","1") or 1); capacity=int(settings.get("seats_per_prefix","50") or 50)
-    if not prefixes or capacity<1 or capacity>10000: raise HTTPException(409,"Configure valid seat prefixes and capacity")
+    """Return the next free seat/serial number, in the configured format.
+
+    Serial mode produces 01, 02, 03 …; prefix mode produces A-01 or SL-001 from
+    the configured prefixes. Numbers already taken are skipped, and the unique
+    constraint on registrations.seat_number backs this up in the database, so two
+    approved students can never share a number.
+    """
+    cfg=seat_settings(db)
+    if cfg["capacity"]<1 or cfg["capacity"]>10000: raise HTTPException(409,"Configure a seat capacity between 1 and 10000")
+    if cfg["format"] not in SEAT_FORMATS: raise HTTPException(409,"Seat format must be 'serial' or 'prefix'")
     used={x[0] for x in db.query(Registration.seat_number).filter(Registration.seat_number.isnot(None)).all()}
-    for prefix in prefixes:
-        for n in range(start,start+capacity):
+    start=max(cfg["start"],0)
+    if cfg["format"]=="serial":
+        width=max(2,len(str(start+cfg["capacity"]-1)))
+        for n in range(start,start+cfg["capacity"]):
+            seat=f"{n:0{width}d}"
+            if seat not in used: return seat
+        raise HTTPException(409,"All configured serial numbers are in use; raise the capacity in the dashboard")
+    if not cfg["prefixes"]: raise HTTPException(409,"Configure at least one seat prefix")
+    for prefix in cfg["prefixes"]:
+        for n in range(start,start+cfg["capacity"]):
             seat=f"{prefix}-{n:02d}"
             if seat not in used: return seat
     raise HTTPException(409,"All configured seats have been allocated")
@@ -409,7 +443,9 @@ def assign_seat(rid:int,payload:dict,db:Session=Depends(get_db),user:Admin=Depen
     if not r: raise HTTPException(404,"Registration not found")
     seat=str(payload.get("seat_number") or "").strip().upper()
     if payload.get("auto"): seat=next_seat(db)
-    if not re.fullmatch(r"[A-Z0-9]+-[A-Z0-9]{2,6}",seat): raise HTTPException(422,"Use a seat label such as A-01")
+    # Plain serials ("01") and prefixed labels ("A-01") are both valid now that
+    # the auto-generated format is configurable.
+    if not re.fullmatch(r"(?:[A-Z0-9]{1,8}-[A-Z0-9]{2,6}|\d{1,6})",seat): raise HTTPException(422,"Use a seat label such as 01 or A-01")
     if db.query(Registration).filter(Registration.seat_number==seat,Registration.id!=rid).first(): raise HTTPException(409,"That seat is already assigned")
     old=r.seat_number; r.seat_number=seat; audit(db,user.id,"seat_assigned","registration",r.id,f"{old or 'none'} -> {seat}")
     try: db.commit()
@@ -466,6 +502,9 @@ def update_settings(payload:dict,db:Session=Depends(get_db),user:Admin=Depends(r
     allowed=set(BASE_SETTINGS)
     for k,v in payload.items():
         if k not in allowed: continue
+        if k=="seat_format" and str(v).strip().lower() not in SEAT_FORMATS:
+            raise HTTPException(422,"Seat format must be 'serial' or 'prefix'")
+        if k=="seat_format": v=str(v).strip().lower()
         row=db.get(Setting,k)
         if row: row.value=str(v)
         else: db.add(Setting(key=k,value=str(v)))
@@ -692,6 +731,21 @@ def student_status(registration_number: str, request: Request, db: Session=Depen
     if not profile: raise HTTPException(404,"No profile exists for this registration number yet")
     return profile_state(db, profile)
 
+def qr_data_uri(text):
+    """QR code as a PNG data URI, generated locally (no third-party service).
+
+    The entrance desk scans the stub; only the registration id/number travels in
+    the QR payload, and it is rendered on our own server.
+    """
+    try:
+        import segno
+    except Exception:
+        log.warning("segno is not installed; invitation cards are served without a QR code")
+        return ""
+    buffer = io.BytesIO()
+    segno.make(text, error="m").save(buffer, kind="png", scale=12, border=2)
+    return "data:image/png;base64," + base64.b64encode(buffer.getvalue()).decode("ascii")
+
 @app.get("/api/student/card/{registration_number:path}")
 def student_card(registration_number: str, request: Request, db: Session=Depends(get_db)):
     """Data for the invitation card — refused unless the committee approved it."""
@@ -708,6 +762,8 @@ def student_card(registration_number: str, request: Request, db: Session=Depends
     settings = {s.key: s.value for s in db.query(Setting).all()}
     return {
         "registration_id": reg.registration_id,
+        "seat_number": reg.seat_number or "",
+        "qr": qr_data_uri(f"{reg.registration_id} | {reg.registration_number}"),
         "event": public_event(settings),
         "student": {
             "name": reg.student_name,

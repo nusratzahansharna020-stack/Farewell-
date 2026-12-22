@@ -2,7 +2,7 @@
 :root{--ink:#172c29;--muted:#687a75;--green:#17695c;--deep:#123f38;--mint:#eaf4ef;--line:#e4ebe7;--bg:#f5f8f5;--gold:#d8ad65;--red:#b74742;--shadow:0 18px 55px #123f3814}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}button,input,select,textarea{font:inherit}button{cursor:pointer}.topbar{background:#fff;border-bottom:1px solid var(--line);height:70px;display:flex;align-items:center;justify-content:space-between;padding:0 max(24px,calc((100vw - 1220px)/2));position:sticky;top:0;z-index:5}.brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:-.03em}.brandmark{width:38px;height:38px;border-radius:13px;background:var(--deep);color:#f1d79e;display:grid;place-items:center;font-family:Georgia,serif;font-size:20px}.brand small{display:block;color:var(--muted);font-weight:500;font-size:11px;letter-spacing:.06em;text-transform:uppercase}.textbtn{background:none;border:0;color:var(--green);font-weight:650;padding:10px 13px;border-radius:10px}.textbtn:hover{background:var(--mint)}.wrap{max-width:1220px;margin:0 auto;padding:34px 24px 60px}.hero{background:linear-gradient(118deg,#123f38,#1e675a);color:#fff;border-radius:24px;padding:36px 42px;position:relative;overflow:hidden;box-shadow:var(--shadow);margin-bottom:24px}.hero:after{content:"✦";position:absolute;right:7%;top:-68px;font:260px Georgia;color:#ffffff0c;z-index:0}.hero>*:not(#event-banner){position:relative;z-index:1}.event-banner{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.20;display:none}.eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#d6bd88;font-weight:750}.hero h1{font:500 clamp(30px,4vw,46px)/1.12 Georgia,serif;letter-spacing:-.025em;margin:12px 0 10px;max-width:620px}.hero p{color:#d4e6dc;max-width:650px;margin:0}.hero .datepill{display:inline-flex;margin-top:22px;border:1px solid #ffffff3d;border-radius:30px;padding:7px 12px;color:#e9f0ec;font-size:13px}.layout{display:grid;grid-template-columns:minmax(265px,.8fr) minmax(450px,1.5fr);gap:22px;align-items:start}.card{background:white;border:1px solid var(--line);border-radius:19px;padding:24px;box-shadow:0 8px 28px #123f3808}.card h2{font-size:18px;margin:0 0 4px;letter-spacing:-.02em}.sub{color:var(--muted);font-size:13px;margin:0 0 20px}.paybox{background:#f1f7f3;border:1px solid #dfece4;border-radius:15px;padding:17px;margin:17px 0}.paybox .amt{font:500 29px Georgia;color:var(--deep);margin:6px 0}.pay-number{font-size:21px;font-weight:750;color:var(--deep);letter-spacing:.03em}.tag{font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.08em;border-radius:20px;padding:5px 9px;background:#e7f0e8;color:var(--green);display:inline-flex}.instruction{font-size:13px;color:#4f625c;margin:10px 0 0}.notice{display:flex;gap:10px;font-size:12px;line-height:1.45;padding:12px 13px;background:#fff8e9;border:1px solid #f3e8cc;color:#715a2e;border-radius:12px;margin-top:18px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:14px}.field{display:flex;flex-direction:column;gap:6px}.field.full{grid-column:1/-1}.field label{font-size:12px;color:#40534d;font-weight:700}.field input,.field select,.field textarea{width:100%;border:1px solid #dce5df;background:#fff;border-radius:10px;padding:11px 12px;color:var(--ink);outline:0;transition:.16s}.field input:focus,.field select:focus,.field textarea:focus{border-color:#70a395;box-shadow:0 0 0 3px #17695c14}.field input::placeholder{color:#a1ada7}.consent{display:flex;gap:10px;align-items:flex-start;font-size:12px;color:#596c65;margin:17px 0}.consent input{accent-color:var(--green);margin-top:3px}.primary{border:0;background:var(--green);color:white;padding:12px 18px;border-radius:10px;font-weight:700;box-shadow:0 6px 14px #17695c22}.primary:hover{background:var(--deep)}.primary:disabled{opacity:.55;cursor:wait}.secondary{border:1px solid var(--line);background:#fff;color:var(--ink);padding:10px 14px;border-radius:10px;font-weight:650}.danger{border:0;background:#fff0ee;color:var(--red);padding:10px 13px;border-radius:10px;font-weight:700}.successbox{padding:15px;border-radius:13px;border:1px solid #b9dec4;background:#eff9f0;color:#1e6440;margin:15px 0}.errorbox{padding:12px;border:1px solid #f0c7c3;background:#fff2f0;color:#963c36;border-radius:10px;margin:12px 0;font-size:13px}.hidden{display:none!important}.tiny{font-size:12px;color:var(--muted)}.footer{text-align:center;padding:22px;color:#87938d;font-size:12px}.admin{display:none;min-height:calc(100vh - 70px)}.admin.active{display:flex}.sidebar{background:#123f38;color:#d7e6df;width:236px;padding:22px 14px;flex-shrink:0}.sidebrand{padding:8px 12px 22px;font:22px Georgia;color:#fff}.navlabel{font-size:10px;text-transform:uppercase;letter-spacing:.15em;color:#9fb9ae;padding:16px 12px 7px}.navbtn{width:100%;text-align:left;border:0;color:#d2e3dc;background:transparent;padding:10px 12px;border-radius:9px;margin:2px 0;font-size:13px}.navbtn:hover,.navbtn.active{background:#ffffff1c;color:white}.adminmain{min-width:0;flex:1;padding:30px max(22px,calc((100vw - 1220px)/2));overflow:auto}.adminhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px}.adminhead h1{font-size:25px;letter-spacing:-.03em;margin:0}.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:18px 0}.stat{background:#fff;border:1px solid var(--line);border-radius:15px;padding:17px}.stat span{font-size:12px;color:var(--muted)}.stat strong{display:block;font:500 27px Georgia;margin-top:7px;color:var(--deep)}.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin:16px 0}.toolbar input,.toolbar select{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:#fff;color:var(--ink);min-width:155px}.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:14px;background:white}.table{width:100%;border-collapse:collapse;min-width:780px}.table th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#78857f;background:#f8faf8;padding:12px 14px}.table td{padding:12px 14px;border-top:1px solid #edf1ee;font-size:13px}.table tr:hover td{background:#fbfdfb}.table tr{cursor:pointer}.badge{border-radius:20px;padding:4px 8px;font-size:11px;font-weight:700;white-space:nowrap;background:#f1f3f1;color:#56635d}.badge.Approved,.badge.sent{background:#e7f5eb;color:#247449}.badge.Pending,.badge.pending,.badge.Verification\ Required,.badge.Pending\ Verification{background:#fff5df;color:#926d22}.badge.Rejected,.badge.failed{background:#fff0ee;color:#ac4841}.panel{background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px;margin:14px 0}.panel h3{margin:0 0 6px;font-size:16px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.formgrid .field.full{grid-column:1/-1}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.modalback{position:fixed;inset:0;background:#12251f8c;z-index:10;display:grid;place-items:center;padding:20px}.modal{background:#fff;border-radius:18px;width:min(740px,100%);max-height:90vh;overflow:auto;padding:23px;box-shadow:0 24px 80px #0003}.modalhead{display:flex;justify-content:space-between;align-items:start;position:sticky;top:-23px;background:#fff;padding:4px 0 14px;border-bottom:1px solid var(--line);z-index:1}.modalhead h2{margin:0;font-size:20px}.close{border:0;background:#f2f5f2;border-radius:10px;padding:7px 11px}.kv{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:16px 0}.kv div{border:1px solid var(--line);border-radius:10px;padding:10px}.kv small{display:block;color:var(--muted);font-size:10px;text-transform:uppercase;letter-spacing:.06em}.kv strong{font-size:13px;word-break:break-word}.loginbox{max-width:410px;margin:70px auto}.toast{position:fixed;bottom:24px;right:24px;background:#173f38;color:white;padding:12px 16px;border-radius:10px;z-index:20;box-shadow:var(--shadow)}
 @media(max-width:850px){.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.sidebar{width:190px}.adminmain{padding:24px 17px}}@media(max-width:600px){.topbar{height:62px;padding:0 16px}.wrap{padding:20px 14px 40px}.hero{padding:27px 23px;border-radius:18px}.card{padding:19px}.fields,.formgrid{grid-template-columns:1fr}.field.full,.formgrid .field.full{grid-column:auto}.admin.active{display:block}.sidebar{width:100%;display:flex;overflow:auto;padding:9px;gap:3px}.sidebrand,.navlabel{display:none}.navbtn{width:auto;white-space:nowrap;margin:0;padding:9px 11px}.adminmain{padding:20px 14px}.adminhead{align-items:start}.stats{gap:9px}.stat{padding:13px}.stat strong{font-size:23px}.kv{grid-template-columns:1fr}.loginbox{margin:35px auto}.toolbar>*{flex:1}.toolbar input{min-width:0}}
 </style></head><body>
-<header class="topbar"><div class="brand"><div class="brandmark">F</div><div>Farewell <small>Class of 2022–2023</small></div></div><button class="textbtn" id="admin-toggle">Committee sign in ↗</button></header>
+<header class="topbar"><div class="brand"><div class="brandmark">F</div><div>Farewell <small>Class of 2022–2023</small></div></div></header>
 <main class="wrap" id="public-page"><section class="hero"><img id="event-banner" class="event-banner" alt="Farewell event banner"><div class="eyebrow">One last celebration · Together</div><h1 id="hero-title">A day to remember,<br>with everyone who mattered.</h1><p id="hero-description">Register for the University Annual Farewell Ceremony. Complete your payment and keep your transaction ID ready.</p><span class="datepill" id="deadline-pill">Registration for Session 2022–2023</span></section><section class="card" id="entry-card"><span class="tag">Student portal</span><h2 style="margin-top:12px">Enter your registration number</h2><p class="sub">No password, OTP or e-mail verification is needed. Your registration number opens your profile, shows the committee's decision and — once approved — your invitation card.</p><div id="registration-window" class="notice hidden" style="margin-top:14px"></div><div id="entry-error" class="errorbox hidden"></div><form id="entry-form" autocomplete="off"><div class="field full"><label for="entry-regno">Registration number *</label><input id="entry-regno" name="registration_number" required maxlength="80" autocomplete="off" placeholder="e.g. 1234567"><span class="tiny">Exactly as printed on your university registration card.</span></div><button class="primary" id="entry-btn" type="submit">Continue &rarr;</button></form></section><section class="card hidden" id="status-card"><div id="status-body"></div></section><div class="layout"><section class="card"><span class="tag">Payment details</span><h2 style="margin-top:12px">Before you register</h2><p class="sub">Please make your payment using the details below.</p><div class="paybox"><div class="tiny" id="payment-type">bKash · Send Money</div><div class="pay-number" id="payment-number">Number to be announced</div><div class="amt" id="payment-amount">৳ —</div><p class="instruction" id="payment-instructions">Pay the registration fee via bKash, then submit the Transaction ID. Never share your PIN or OTP.</p></div><div class="notice"><span>ⓘ</span><span>Your registration and payment remain pending until the organizing committee manually verifies your transaction and approves your application.</span></div><p class="tiny" style="margin-top:17px">Registration ID will be generated after successful submission. Please save it for your records.</p></section><section class="card hidden" id="register-card"><h2>Student registration</h2><p class="sub">Enter your details as they appear in university records.</p><div id="register-error" class="errorbox hidden"></div><form id="registration-form"><div class="fields"><div class="field full"><label for="student_name">Student name *</label><input id="student_name" name="student_name" required maxlength="180" placeholder="Your full name"></div><div class="field"><label for="registration_number">Registration number *</label><input id="registration_number" name="registration_number" required readonly placeholder="University registration no."><span class="tiny">Locked to the registration number you entered above.</span></div><div class="field"><label for="student_id">Student ID card number *</label><input id="student_id" name="student_id" required placeholder="University-issued student ID"></div><div class="field"><label for="session">Session *</label><select id="session" name="session" required><option value="2022-2023">2022–2023</option></select></div><div class="field"><label for="department_id">Department *</label><select id="department_id" name="department_id" required><option value="">Loading departments…</option></select></div><div class="field full"><label for="transaction_id">bKash Transaction ID *</label><input id="transaction_id" name="transaction_id" required autocomplete="off" placeholder="Enter the payment transaction ID"><span class="tiny">We will verify this manually. Never enter a bKash PIN or OTP.</span></div><div class="field"><label for="email">Email address *</label><input id="email" name="email" type="email" required placeholder="name@example.com"></div><div class="field"><label for="mobile">WhatsApp / mobile number *</label><input id="mobile" name="mobile" type="tel" required placeholder="01XXXXXXXXX"><span class="tiny">Bangladeshi mobile format, e.g. 01XXXXXXXXX</span></div></div><label class="consent"><input name="consent" type="checkbox" required><span>I agree to receive registration and event-related updates by email and WhatsApp/mobile.</span></label><button class="primary" id="submit-btn" type="submit">Submit registration →</button><div id="register-success" class="successbox hidden"></div></form></section></div><div class="footer">University Annual Farewell · Organizing Committee</div></main>
 <section class="admin" id="admin-app"><aside class="sidebar"><div class="sidebrand">Farewell Admin</div><div class="navlabel">Workspace</div><button class="navbtn active" data-view="overview">◫ &nbsp;Overview</button><button class="navbtn" data-view="registrations">▤ &nbsp;Registrations</button><button class="navbtn" data-view="profiles">☑ &nbsp;Student profiles</button><button class="navbtn" data-view="seats">⌑ &nbsp;Seat allocation</button><button class="navbtn" data-view="departments">⌂ &nbsp;Departments</button><div class="navlabel">Configuration</div><button class="navbtn" data-view="settings">⚙ &nbsp;Event & payment</button><button class="navbtn" data-view="benefits">✦ &nbsp;Benefits & message</button><button class="navbtn" data-view="notifications">✉ &nbsp;Notifications</button><button class="navbtn" data-view="reports">▥ &nbsp;Reports & exports</button><button class="navbtn" data-view="audit">◷ &nbsp;Audit history</button><button class="navbtn" data-view="profile">◉ &nbsp;Admin profile</button></aside><main class="adminmain"><div class="adminhead"><div><div class="eyebrow" style="color:#73877e">FAREWELL MANAGEMENT</div><h1 id="view-title">Overview</h1></div><div><span class="tiny" id="admin-name"></span> <button class="textbtn" id="logout-btn">Sign out</button></div></div><div id="admin-content"></div></main></section>
 <div id="modal-root"></div><div id="toast" class="toast hidden"></div>
@@ -27,12 +27,12 @@ function applyRegistrationWindow(settings){
 
 async function loadPublic(){try{const c=await api('/api/public-config');const s=c.settings;departments=c.departments;$('#hero-title').textContent=s.event_name||'University Annual Farewell Ceremony';$('#hero-description').textContent=s.event_description||'Register for the University Annual Farewell Ceremony.';$('#payment-type').textContent='bKash · '+(s.payment_type||'Send Money');$('#payment-number').textContent=s.bkash_number||'Number to be announced';$('#payment-amount').textContent=s.registration_fee?'৳ '+s.registration_fee:'৳ To be announced';$('#payment-instructions').textContent=s.payment_instructions||'';if(s.event_banner_url){$('#event-banner').src=s.event_banner_url;$('#event-banner').style.display='block'}if(s.registration_deadline)$('#deadline-pill').textContent='Register by '+s.registration_deadline+' · Session 2022–2023';$('#department_id').innerHTML='<option value="">Select department</option>'+departments.map(d=>`<option value="${d.id}">${esc(d.name)}</option>`).join('');applyRegistrationWindow(s)}catch(e){$('#department_id').innerHTML='<option value="">Departments unavailable</option>'}}
 $('#registration-form').addEventListener('submit',async e=>{e.preventDefault();const f=new FormData(e.currentTarget),payload=Object.fromEntries(f.entries());payload.consent=f.get('consent')==='on';payload.department_id=Number(payload.department_id);$('#register-error').classList.add('hidden');$('#submit-btn').disabled=true;$('#submit-btn').textContent='Submitting…';try{const d=await api('/api/register',{method:'POST',body:JSON.stringify(payload)});toast('Registration submitted — pending committee verification');const state=await refreshPortal();if(!state)localStorage.removeItem(PORTAL_KEY);window.scrollTo({top:0,behavior:'smooth'})}catch(err){$('#register-error').textContent=err.message;$('#register-error').classList.remove('hidden')}finally{$('#submit-btn').disabled=false;$('#submit-btn').textContent='Submit registration →'}});
-function showAdmin(){ $('#public-page').classList.add('hidden');$('#admin-app').classList.add('active');$('#admin-toggle').classList.add('hidden'); checkSession() }
+function showAdmin(){ $('#public-page').classList.add('hidden');$('#admin-app').classList.add('active');const toggle=$('#admin-toggle');if(toggle)toggle.classList.add('hidden'); checkSession() }
 async function checkSession(){try{const m=await api('/api/admin/me');csrf=m.csrf;$('#admin-name').textContent=m.username;bindAdmin();renderView(currentView)}catch{loginView()}}
 function loginView(){ $('#admin-app').innerHTML=`<div class="adminmain" style="width:100%"><div class="card loginbox"><div class="brandmark">F</div><h2 style="margin-top:17px">Committee sign in</h2><p class="sub">Access registration and event management.</p><div id="login-error" class="errorbox hidden"></div><form id="login-form"><div class="field"><label>Username</label><input name="username" required autocomplete="username"></div><div class="field" style="margin-top:12px"><label>Password</label><input name="password" type="password" required autocomplete="current-password"></div><button class="primary" style="width:100%;margin-top:17px">Sign in</button></form><button class="textbtn" style="margin-top:14px" onclick="location.href='/'">← Back to registration</button></div></div>`;$('#login-form').onsubmit=async e=>{e.preventDefault();const f=new FormData(e.currentTarget);try{const m=await api('/api/admin/login',{method:'POST',body:JSON.stringify(Object.fromEntries(f.entries()))});csrf=m.csrf;$('#admin-app').innerHTML=`<aside class="sidebar"><div class="sidebrand">Farewell Admin</div><div class="navlabel">Workspace</div><button class="navbtn active" data-view="overview">◫ &nbsp;Overview</button><button class="navbtn" data-view="registrations">▤ &nbsp;Registrations</button><button class="navbtn" data-view="profiles">☑ &nbsp;Student profiles</button><button class="navbtn" data-view="seats">⌑ &nbsp;Seat allocation</button><button class="navbtn" data-view="departments">⌂ &nbsp;Departments</button><div class="navlabel">Configuration</div><button class="navbtn" data-view="settings">⚙ &nbsp;Event & payment</button><button class="navbtn" data-view="benefits">✦ &nbsp;Benefits & message</button><button class="navbtn" data-view="notifications">✉ &nbsp;Notifications</button><button class="navbtn" data-view="reports">▥ &nbsp;Reports & exports</button><button class="navbtn" data-view="audit">◷ &nbsp;Audit history</button><button class="navbtn" data-view="profile">◉ &nbsp;Admin profile</button></aside><main class="adminmain"><div class="adminhead"><div><div class="eyebrow" style="color:#73877e">FAREWELL MANAGEMENT</div><h1 id="view-title">Overview</h1></div><div><span class="tiny" id="admin-name">${esc(m.username)}</span> <button class="textbtn" id="logout-btn">Sign out</button></div></div><div id="admin-content"></div></main>`;bindAdmin();renderView('overview')}catch(err){$('#login-error').textContent=err.message;$('#login-error').classList.remove('hidden')}}}
 function bindAdmin(){$$('.navbtn').forEach(b=>b.onclick=()=>{currentView=b.dataset.view;$$('.navbtn').forEach(x=>x.classList.toggle('active',x===b));renderView(currentView)});$('#logout-btn').onclick=async()=>{try{await api('/api/admin/logout',{method:'POST',body:'{}'})}catch{}location.reload()}}
 function $$(s){return [...document.querySelectorAll(s)]}
-$('#admin-toggle').onclick=showAdmin;
+const committeeLink=$('#admin-toggle');if(committeeLink)committeeLink.onclick=showAdmin;
 function renderView(view){const titles={overview:'Overview',registrations:'Registrations',profiles:'Student profiles',seats:'Seat allocation',departments:'Departments',settings:'Event & payment settings',benefits:'Benefits & message template',notifications:'Notification history',reports:'Reports & exports',audit:'Audit history',profile:'Admin profile'};$('#view-title').textContent=titles[view]||view;const fn={overview:overviewView,registrations:registrationsView,profiles:profilesView,seats:seatsView,departments:departmentsView,settings:settingsView,benefits:benefitsView,notifications:notificationsView,reports:reportsView,audit:auditView,profile:profileView};fn[view]?.()}
 async function overviewView(){const d=await api('/api/admin/summary');$('#admin-content').innerHTML=`<div class="stats">${[['Total registrations',d.total],['Pending applications',d.pending],['Approved students',d.approved],['Rejected applications',d.rejected],['Verified payments',d.verified_payments],['Total collected','৳ '+d.collected_amount]].map(x=>`<div class="stat"><span>${x[0]}</span><strong>${x[1]}</strong></div>`).join('')}</div><div class="panel"><h3>Department-wise registrations</h3><p class="sub">Current student count by department</p>${d.department_counts.length?`<div class="tablewrap"><table class="table"><thead><tr><th>Department</th><th>Students</th></tr></thead><tbody>${d.department_counts.map(x=>`<tr><td>${esc(x.department)}</td><td>${x.count}</td></tr>`).join('')}</tbody></table></div>`:'<p class="tiny">No departments or registrations yet.</p>'}</div><div class="panel"><h3>Payment verification reminder</h3><p class="sub">Submitting a Transaction ID does not verify payment. Open each application and approve payment only after checking it against the bKash transaction records.</p><button class="primary" onclick="currentView='registrations';renderView('registrations')">Review registrations →</button></div>`}
 async function registrationsView(){registrationPage=1;$('#admin-content').innerHTML=`<div class="toolbar"><input id="r-search" placeholder="Search name, reg no., student ID, Txn ID"><select id="r-dept"><option value="">All departments</option></select><select id="r-session"><option value="">All sessions</option><option>2022-2023</option></select><select id="r-pay"><option value="">All payment statuses</option><option>Pending Verification</option><option>Approved</option><option>Rejected</option><option>Verification Required</option></select><select id="r-status"><option value="">All registration statuses</option><option>Pending</option><option>Approved</option><option>Rejected</option></select><button class="secondary" id="refresh-reg">Search</button></div><div id="reg-table"></div>`;const ds=await api('/api/admin/departments');$('#r-dept').innerHTML+=[...ds].map(d=>`<option>${esc(d.name)}</option>`).join('');$('#refresh-reg').onclick=()=>{registrationPage=1;loadRegs()};$('#r-search').onkeydown=e=>{if(e.key==='Enter'){registrationPage=1;loadRegs()}};await loadRegs()}
@@ -46,8 +46,8 @@ async function saveSeat(id){try{await api(`/api/admin/registrations/${id}/seat`,
 async function seatsView(){const rows=await api('/api/admin/seats');$('#admin-content').innerHTML=`<div class="toolbar"><input id="seat-search" placeholder="Search student or seat"><select id="seat-filter"><option value="all">All students</option><option value="unallocated">Approved, unallocated</option></select><button class="secondary" onclick="loadSeats()">Search</button></div><div id="seat-table"></div>`;window.loadSeats=async()=>{const rs=await api('/api/admin/seats?'+new URLSearchParams({search:$('#seat-search').value||'',unallocated:$('#seat-filter').value==='unallocated'}));$('#seat-table').innerHTML=`<div class="tablewrap"><table class="table"><thead><tr><th>Student</th><th>Department</th><th>Status</th><th>Seat</th><th>Action</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${esc(r.student_name)}<div class="tiny">${esc(r.registration_id)}</div></td><td>${esc(r.department)}</td><td>${esc(r.registration_status)}</td><td>${esc(r.seat_number||'Unallocated')}</td><td><button class="secondary" onclick="openDetail(${r.id})">Manage</button></td></tr>`).join('')||'<tr><td colspan="5">No students found.</td></tr>'}</tbody></table></div>`};loadSeats()}
 async function departmentsView(){const ds=await api('/api/admin/departments');$('#admin-content').innerHTML=`<div class="panel"><h3>Add department</h3><div class="toolbar"><input id="new-dept" placeholder="Department name"><button class="primary" id="add-dept">Add department</button></div></div><div class="tablewrap"><table class="table"><thead><tr><th>Department</th><th>Public registration</th><th>Action</th></tr></thead><tbody>${ds.map(d=>`<tr><td>${esc(d.name)}</td><td>${d.active?'Available':'Hidden'}</td><td><button class="secondary" onclick="toggleDept(${d.id},${!d.active})">${d.active?'Disable':'Enable'}</button></td></tr>`).join('')||'<tr><td colspan="3">No departments configured.</td></tr>'}</tbody></table></div>`;$('#add-dept').onclick=async()=>{try{await api('/api/admin/departments',{method:'POST',body:JSON.stringify({name:$('#new-dept').value})});toast('Department added');departmentsView()}catch(e){toast(e.message)}}}
 async function toggleDept(id,active){try{await api('/api/admin/departments/'+id,{method:'PATCH',body:JSON.stringify({active})});departmentsView()}catch(e){toast(e.message)}}
-const settingFields=[['event_name','Event name'],['event_description','Description'],['event_date','Event date'],['event_time','Starting time'],['event_end_time','Ending time'],['event_venue','Venue'],['venue_address','Venue address'],['registration_start','Registration start'],['registration_deadline','Registration deadline'],['bkash_number','bKash payment number'],['registration_fee','Registration fee (BDT)'],['payment_type','Payment type'],['payment_instructions','Payment instructions'],['whatsapp_group_link','WhatsApp group invitation link'],['event_banner_url','Event banner / poster image URL'],['seat_prefixes','Seat prefixes (comma-separated)'],['seat_start','Seat numbering starts at'],['seats_per_prefix','Seats per prefix']];
-async function settingsView(){const s=await api('/api/admin/settings');$('#admin-content').innerHTML=`<div class="panel"><h3>Event and payment configuration</h3><p class="sub">Updates appear on the public registration page and in student messages.</p><div class="formgrid">${settingFields.map(([k,label])=>`<div class="field ${['event_description','payment_instructions','venue_address','whatsapp_group_link'].includes(k)?'full':''}"><label>${label}</label>${['event_description','payment_instructions','venue_address'].includes(k)?`<textarea id="s-${k}" rows="3">${esc(s[k])}</textarea>`:`<input id="s-${k}" value="${esc(s[k])}" ${['event_date','registration_start','registration_deadline'].includes(k)?'type="date"':['event_time','event_end_time'].includes(k)?'type="time"':['registration_fee','seat_start','seats_per_prefix'].includes(k)?'type="number"':''}>`}</div>`).join('')}</div><div class="actions"><button class="primary" id="save-settings">Save event settings</button></div></div><div class="panel"><h3>Upload event banner / poster</h3><p class="sub">JPEG, PNG or WebP, up to 5 MB. Upload replaces the configured banner URL.</p><div class="toolbar"><input id="banner-file" type="file" accept="image/jpeg,image/png,image/webp"><button class="secondary" id="upload-banner">Upload image</button></div>${s.event_banner_url?`<img src="${esc(s.event_banner_url)}" alt="Current event banner" style="width:min(100%,560px);max-height:180px;object-fit:cover;border-radius:12px">`:''}</div>`;$('#save-settings').onclick=async()=>{const v={};for(const [k] of settingFields)v[k]=$('#s-'+k).value;try{await api('/api/admin/settings',{method:'PATCH',body:JSON.stringify(v)});toast('Settings saved')}catch(e){toast(e.message)}};$('#upload-banner').onclick=async()=>{const file=$('#banner-file').files[0];if(!file){toast('Choose an image first');return}const fd=new FormData();fd.append('file',file);try{const r=await fetch('/api/admin/upload-banner',{method:'POST',headers:{'X-CSRF-Token':csrf},body:fd});const d=await r.json();if(!r.ok)throw new Error(d.detail||'Upload failed');toast('Banner uploaded');settingsView()}catch(e){toast(e.message)}}}
+const settingFields=[['event_name','Event name'],['seat_format','Seat / serial format'],['event_description','Description'],['event_date','Event date'],['event_time','Starting time'],['event_end_time','Ending time'],['event_venue','Venue'],['venue_address','Venue address'],['registration_start','Registration start'],['registration_deadline','Registration deadline'],['bkash_number','bKash payment number'],['registration_fee','Registration fee (BDT)'],['payment_type','Payment type'],['payment_instructions','Payment instructions'],['whatsapp_group_link','WhatsApp group invitation link'],['event_banner_url','Event banner / poster image URL'],['seat_prefixes','Seat prefixes (comma-separated)'],['seat_start','Seat numbering starts at'],['seats_per_prefix','Seats per prefix']];
+async function settingsView(){const s=await api('/api/admin/settings');$('#admin-content').innerHTML=`<div class="panel"><h3>Event and payment configuration</h3><p class="sub">Updates appear on the public registration page and in student messages.</p><div class="formgrid">${settingFields.map(([k,label])=>`<div class="field ${['event_description','payment_instructions','venue_address','whatsapp_group_link'].includes(k)?'full':''}"><label>${label}</label>${k==='seat_format'?`<select id="s-seat_format">${[['serial','Sequential serial — 01, 02, 03'],['prefix','Prefix + number — A-01, SL-001']].map(([value,text])=>`<option value="${value}"${(s.seat_format||'serial')===value?' selected':''}>${text}</option>`).join('')}</select>`:['event_description','payment_instructions','venue_address'].includes(k)?`<textarea id="s-${k}" rows="3">${esc(s[k])}</textarea>`:`<input id="s-${k}" value="${esc(s[k])}" ${['event_date','registration_start','registration_deadline'].includes(k)?'type="date"':['event_time','event_end_time'].includes(k)?'type="time"':['registration_fee','seat_start','seats_per_prefix'].includes(k)?'type="number"':''}>`}</div>`).join('')}</div><div class="actions"><button class="primary" id="save-settings">Save event settings</button></div></div><div class="panel"><h3>Upload event banner / poster</h3><p class="sub">JPEG, PNG or WebP, up to 5 MB. Upload replaces the configured banner URL.</p><div class="toolbar"><input id="banner-file" type="file" accept="image/jpeg,image/png,image/webp"><button class="secondary" id="upload-banner">Upload image</button></div>${s.event_banner_url?`<img src="${esc(s.event_banner_url)}" alt="Current event banner" style="width:min(100%,560px);max-height:180px;object-fit:cover;border-radius:12px">`:''}</div>`;$('#save-settings').onclick=async()=>{const v={};for(const [k] of settingFields)v[k]=$('#s-'+k).value;try{await api('/api/admin/settings',{method:'PATCH',body:JSON.stringify(v)});toast('Settings saved')}catch(e){toast(e.message)}};$('#upload-banner').onclick=async()=>{const file=$('#banner-file').files[0];if(!file){toast('Choose an image first');return}const fd=new FormData();fd.append('file',file);try{const r=await fetch('/api/admin/upload-banner',{method:'POST',headers:{'X-CSRF-Token':csrf},body:fd});const d=await r.json();if(!r.ok)throw new Error(d.detail||'Upload failed');toast('Banner uploaded');settingsView()}catch(e){toast(e.message)}}}
 async function benefitsView(){const s=await api('/api/admin/settings');$('#admin-content').innerHTML=`<div class="panel"><h3>Student benefit options</h3><p class="sub">These options can be assigned per student in registration details.</p><div class="field"><label>Available benefits (one per line)</label><textarea id="benefits-list" rows="8">${esc((s.benefit_options||'').split(',').map(x=>x.trim()).join('\n'))}</textarea></div><div class="actions"><button class="primary" id="save-benefits">Save benefits</button></div></div><div class="panel"><h3>Approval message template</h3><p class="sub">Use the variable names shown below. Email uses this content. WhatsApp Cloud API sends through your approved template.</p><div class="tiny" style="margin-bottom:10px">{{student_name}}, {{registration_number}}, {{student_id}}, {{session}}, {{department}}, {{registration_id}}, {{seat_number}}, {{event_name}}, {{event_date}}, {{event_time}}, {{event_venue}}, {{allocated_benefits}}, {{whatsapp_group_link}}</div><div class="field"><textarea id="approval-template" rows="18">${esc(s.approval_template||'')}</textarea></div><div class="actions"><button class="primary" id="save-template">Save message template</button></div></div>`;$('#save-benefits').onclick=async()=>{try{await api('/api/admin/settings',{method:'PATCH',body:JSON.stringify({benefit_options:$('#benefits-list').value.split('\n').map(x=>x.trim()).filter(Boolean).join(',')})});toast('Benefits saved')}catch(e){toast(e.message)}};$('#save-template').onclick=async()=>{try{await api('/api/admin/settings',{method:'PATCH',body:JSON.stringify({approval_template:$('#approval-template').value})});toast('Template saved')}catch(e){toast(e.message)}}}
 async function notificationsView(){const ns=await api('/api/admin/notifications');$('#admin-content').innerHTML=`<div class="panel"><h3>Delivery attempts</h3><p class="sub">“Sent” means the provider accepted the request, not necessarily that a recipient read it. Pending means no provider is configured.</p></div><div class="tablewrap"><table class="table"><thead><tr><th>Student</th><th>Channel</th><th>Type</th><th>Status</th><th>Recipient / error</th><th>Attempts</th><th></th></tr></thead><tbody>${ns.map(n=>`<tr><td>${esc(n.student)}</td><td>${esc(n.channel)}</td><td>${esc(n.kind)}</td><td><span class="badge ${n.status}">${esc(n.status)}</span></td><td>${esc(n.recipient)}<div class="tiny">${esc(n.error)}</div></td><td>${n.attempt_count}</td><td><button class="secondary" onclick="retryNote(${n.id})">${n.status==='sent'?'Resend':'Retry'}</button></td></tr>`).join('')||'<tr><td colspan="7">No notification attempts yet.</td></tr>'}</tbody></table></div>`}
 async function retryNote(id){try{const d=await api('/api/admin/notifications/'+id+'/retry',{method:'POST',body:'{}'});toast('Notification: '+d.status+(d.error?' · '+d.error:''));notificationsView()}catch(e){toast(e.message)}}
@@ -118,9 +118,10 @@ function renderPortal(state){
     form.classList.add('hidden');
     html = head('You are approved', 'Your registration is approved. Download your invitation card and bring it to the ceremony.')
       + detailTable(reg, regno)
-      + `<div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap"><button class="primary" type="button" id="download-card">⬇ Download invitation card</button>
-         <button class="secondary" type="button" id="reload-status">Refresh status</button></div>
-         <p class="tiny" style="margin-top:8px">A PNG file is saved to your device — show it at the entrance.</p>`
+      + `<div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="primary" type="button" id="download-card">⬇ Download boarding pass (PNG)</button>
+         <button class="secondary" type="button" id="print-card">🖨 Print / save as PDF</button>
+         <button class="textbtn" type="button" id="reload-status">Refresh status</button></div>
+         <p class="tiny" style="margin-top:8px">A high-resolution pass is saved to your device — show it (or the QR on it) at the entrance.</p>`
       + switchBtn;
   } else {
     form.classList.add('hidden');
@@ -133,6 +134,7 @@ function renderPortal(state){
   body.innerHTML = html;
   const switcher = $('#switch-regno'); if(switcher) switcher.onclick = resetPortal;
   const download = $('#download-card'); if(download) download.onclick = downloadInvitation;
+  const print = $('#print-card'); if(print) print.onclick = printInvitation;
   const reload = $('#reload-status'); if(reload) reload.onclick = refreshPortal;
 }
 
@@ -173,93 +175,323 @@ $('#entry-form').addEventListener('submit', async e => {
   }
 });
 
-/* ---- invitation card (canvas → PNG) -------------------------------------- */
-function cardCanvas(data){
-  const W = 1748, H = 1240;
-  const canvas = document.createElement('canvas'); canvas.width = W; canvas.height = H;
+/* ---- invitation card: business-class boarding pass (canvas → PNG) --------- */
+const CARD_COLORS = {
+  emerald: '#0B3B2E', emeraldDeep: '#08251C', emeraldSoft: '#10493A',
+  gold: '#D4AF37', champagne: '#F1E3B8', ivory: '#FBF8F0', ink: '#14241F',
+  muted: '#6F7C74'
+};
+const CARD_W = 2400, CARD_H = 1500, CARD_STUB = 660;   // stub = right ~27%
+const CARD_SPLIT = CARD_W - CARD_STUB;
+const BENGALI_FONT = "'Noto Serif Bengali','Noto Sans Bengali','Hind Siliguri','SolaimanLipi','Nirmala UI',serif";
+
+function roundRectPath(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y); ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r); ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function fitFont(ctx, text, maxWidth, weight, size, family){
+  let s = size;
+  while(s > 11){
+    ctx.font = `${weight} ${s}px ${family}`;
+    if(ctx.measureText(text).width <= maxWidth) break;
+    s -= 1;
+  }
+  return s;
+}
+
+function spaced(ctx, text, x, y, spacing){
+  // Manual letter-spacing keeps the typography identical across browsers.
+  let cursor = x;
+  for(const ch of text){ ctx.fillText(ch, cursor, y); cursor += ctx.measureText(ch).width + spacing; }
+  return cursor - x - spacing;
+}
+
+function spacedWidth(ctx, text, spacing){
+  let width = 0;
+  for(const ch of text){ width += ctx.measureText(ch).width + spacing; }
+  return width - spacing;
+}
+
+function cardDate(value){
+  const raw = String(value || '').slice(0, 10);
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw);
+  if(!match) return raw;
+  const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+  return `${match[3]} ${months[Number(match[2]) - 1] || ''} ${match[1]}`.trim();
+}
+
+function cardTime(value){
+  const raw = String(value || '').trim();
+  const match = /^(\d{1,2}):(\d{2})/.exec(raw);
+  if(!match) return raw;
+  let hour = Number(match[1]);
+  const suffix = hour >= 12 ? 'PM' : 'AM';
+  hour = hour % 12 || 12;
+  return `${String(hour).padStart(2,'0')}:${match[2]} ${suffix}`;
+}
+
+async function buildCardCanvas(data){
+  const canvas = document.createElement('canvas');
+  canvas.width = CARD_W; canvas.height = CARD_H;
   const x = canvas.getContext('2d');
-  const deep = '#173f38', deep2 = '#0f2a26', gold = '#c9a227', ink = '#1d2b26', muted = '#6c7b74';
+  const C = CARD_COLORS;
+  const student = data.student || {};
+  const ev = data.event || {};
 
-  const page = x.createLinearGradient(0,0,W,H);
-  page.addColorStop(0,'#fdfcf7'); page.addColorStop(1,'#eef3ee');
-  x.fillStyle = page; x.fillRect(0,0,W,H);
-  x.strokeStyle = gold; x.lineWidth = 8; x.strokeRect(40,40,W-80,H-80);
-  x.strokeStyle = '#dfe6e0'; x.lineWidth = 2; x.strokeRect(62,62,W-124,H-124);
+  // The QR is rendered by our own server and embedded as a PNG data URI.
+  let qr = null;
+  if(data.qr){
+    qr = new Image();
+    qr.src = data.qr;
+    try { await qr.decode(); } catch { qr = null; }
+  }
 
-  const band = x.createLinearGradient(62,62,W-62,392);
-  band.addColorStop(0,deep); band.addColorStop(1,deep2);
-  x.fillStyle = band; x.fillRect(62,62,W-124,330);
+  // ---- ticket body -------------------------------------------------------
+  const radius = 46;
+  x.save();
+  x.beginPath(); roundRectPath(x, 0, 0, CARD_W, CARD_H, radius); x.clip();
 
-  x.textAlign = 'center';
-  x.fillStyle = gold; x.font = '600 26px Georgia, serif';
-  x.fillText('T O N G I   G O V T .   C O L L E G E', W/2, 148);
-  x.fillStyle = '#ffffff';
-  x.font = '700 62px "Noto Serif Bengali","Hind Siliguri","SolaimanLipi",Georgia,serif';
-  x.fillText('বার্ষিক বিদায় সংবর্ধনা অনুষ্ঠান', W/2, 248);
-  x.fillStyle = '#f0e6c8'; x.font = '400 31px Georgia, serif';
-  x.fillText('Annual Farewell Ceremony  ·  Session 2022–2023', W/2, 300);
+  const paper = x.createLinearGradient(0, 0, CARD_SPLIT, CARD_H);
+  paper.addColorStop(0, C.ivory); paper.addColorStop(1, '#F3EEE1');
+  x.fillStyle = paper; x.fillRect(0, 0, CARD_SPLIT, CARD_H);
 
-  x.textAlign = 'left';
-  x.fillStyle = muted; x.font = '600 21px Arial, Helvetica, sans-serif';
-  x.fillText('P R E S E N T E D   T O', 130, 466);
+  // Stub: solid emerald with a soft vertical sheen.
+  const stub = x.createLinearGradient(CARD_SPLIT, 0, CARD_W, CARD_H);
+  stub.addColorStop(0, C.emeraldSoft); stub.addColorStop(0.55, C.emerald); stub.addColorStop(1, C.emeraldDeep);
+  x.fillStyle = stub; x.fillRect(CARD_SPLIT, 0, CARD_STUB, CARD_H);
 
-  const name = String(data.student.name || '');
-  let size = 84;
-  while(size > 34){ x.font = `700 ${size}px Georgia, serif`; if(x.measureText(name).width <= 780) break; size -= 2; }
-  x.fillStyle = ink; x.fillText(name, 130, 556);
-  x.strokeStyle = '#e2dcc9'; x.lineWidth = 3; x.beginPath(); x.moveTo(130,586); x.lineTo(920,586); x.stroke();
-
-  const rows = [
-    ['REGISTRATION NO.', data.student.registration_number],
-    ['STUDENT ID', data.student.student_id],
-    ['DEPARTMENT', data.student.department],
-    ['SESSION', data.student.session],
-    ['SEAT NO.', data.student.seat_number || '—'],
-    ['APPROVED ON', String(data.approved_at || '').slice(0,10)]
-  ];
-  rows.forEach(([label, value], i) => {
-    const px = 130 + (i % 2) * 655, py = 672 + Math.floor(i / 2) * 118;
-    x.fillStyle = muted; x.font = '600 18px Arial, Helvetica, sans-serif';
-    x.fillText(label, px, py);
-    const text = String(value || '—');
-    let s = 33;
-    while(s > 16){ x.font = `600 ${s}px Georgia, serif`; if(x.measureText(text).width <= 570) break; s -= 1; }
-    x.fillStyle = ink; x.fillText(text, px, py + 42);
-  });
-
-  x.save(); x.translate(1430, 930); x.rotate(-0.16);
-  x.strokeStyle = '#2f7d55'; x.lineWidth = 9; x.strokeRect(-215, -95, 430, 190);
-  x.fillStyle = '#2f7d55'; x.textAlign = 'center';
-  x.font = '700 56px Georgia, serif'; x.fillText('APPROVED', 0, 8);
-  x.font = '600 22px Arial, Helvetica, sans-serif'; x.fillText('C O M M I T T E E   V E R I F I E D', 0, 56);
+  // ---- guilloché watermark on the main pass -------------------------------
+  x.save();
+  x.beginPath(); x.rect(0, 330, CARD_SPLIT, CARD_H - 330); x.clip();
+  x.strokeStyle = 'rgba(11,59,46,0.055)'; x.lineWidth = 2;
+  for(let band = 0; band < 30; band++){
+    const offset = band * 46;
+    x.beginPath();
+    for(let px = -40; px <= CARD_SPLIT + 40; px += 5){
+      const py = 690 + Math.sin((px + offset) / 118) * 34 + offset * 0.42;
+      if(px === -40) x.moveTo(px, py); else x.lineTo(px, py);
+    }
+    x.stroke();
+  }
   x.restore();
 
-  const ev = data.event || {};
-  const line = [ev.event_date, ev.event_time, ev.event_venue].filter(Boolean).join('   ·   ')
-    || 'Venue and date will be announced by the organizing committee';
+  // Faint monogram behind the details.
+  x.save();
+  x.globalAlpha = 0.035; x.fillStyle = C.emerald;
+  x.font = `700 380px Georgia, serif`; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.translate(CARD_SPLIT * 0.62, 1130); x.rotate(-0.1);
+  x.fillText('TGC', 0, 0);
+  x.restore();
+  x.textBaseline = 'alphabetic';
+
+  // ---- header band -------------------------------------------------------
+  const header = x.createLinearGradient(0, 0, CARD_SPLIT, 340);
+  header.addColorStop(0, C.emeraldDeep); header.addColorStop(0.6, C.emerald); header.addColorStop(1, '#0E4436');
+  x.fillStyle = header; x.fillRect(0, 0, CARD_SPLIT, 340);
+
+  x.textAlign = 'left';
+  x.fillStyle = C.gold; x.font = `600 24px 'Helvetica Neue', Arial, sans-serif`;
+  spaced(x, 'BOARDING PASS', 110, 74, 7);
+  const pillX = 110 + spacedWidth(x, 'BOARDING PASS', 7) + 34;
+  x.strokeStyle = 'rgba(212,175,55,0.75)'; x.lineWidth = 2;
+  roundRectPath(x, pillX, 46, 300, 44, 22); x.stroke();
+  x.fillStyle = C.champagne; x.font = `500 21px 'Helvetica Neue', Arial, sans-serif`;
+  spaced(x, 'SESSION 2022–2023', pillX + 24, 75, 3);
+
+  x.fillStyle = C.ivory; x.font = `700 66px Georgia, 'Times New Roman', serif`;
+  spaced(x, 'TONGI GOVT. COLLEGE', 104, 176, 3);
+
+  x.fillStyle = C.champagne; x.font = `600 46px ${BENGALI_FONT}`;
+  fitFont(x, 'বার্ষিক বিদায় সংবর্ধনা অনুষ্ঠান ২০২২–২০২৩', CARD_SPLIT - 220, 600, 46, BENGALI_FONT);
+  x.fillText('বার্ষিক বিদায় সংবর্ধনা অনুষ্ঠান ২০২২–২০২৩', 110, 268);
+
+  // gold rule under the band
+  x.fillStyle = C.gold; x.fillRect(0, 336, CARD_SPLIT, 4);
+
+  // ---- passenger block ---------------------------------------------------
+  x.fillStyle = C.muted; x.font = `600 21px 'Helvetica Neue', Arial, sans-serif`;
+  spaced(x, 'STUDENT NAME', 110, 432, 5);
+
+  const name = String(student.name || '');
+  x.fillStyle = C.ink;
+  const nameSize = fitFont(x, name, CARD_SPLIT - 240, 700, 84, `Georgia, 'Times New Roman', serif`);
+  x.font = `700 ${nameSize}px Georgia, 'Times New Roman', serif`;
+  x.fillText(name, 106, 512);
+
+  x.strokeStyle = 'rgba(212,175,55,0.85)'; x.lineWidth = 3;
+  x.beginPath(); x.moveTo(110, 548); x.lineTo(CARD_SPLIT - 120, 548); x.stroke();
+
+  // ---- details grid (3 × 2) ----------------------------------------------
+  const details = [
+    ['DEPARTMENT', student.department || '—'],
+    ['SESSION', student.session || '2022–2023'],
+    ['REGISTRATION NO.', student.registration_number || '—'],
+    ['STUDENT ID', student.student_id || '—'],
+    ['EVENT DATE', cardDate(ev.event_date) || 'To be announced'],
+    ['STARTING TIME', cardTime(ev.event_time) || 'To be announced']
+  ];
+  const colWidth = (CARD_SPLIT - 220) / 3;
+  details.forEach(([label, value], index) => {
+    const col = index % 3, row = Math.floor(index / 3);
+    const px = 110 + col * colWidth, py = 640 + row * 150;
+    x.fillStyle = C.muted; x.font = `600 18px 'Helvetica Neue', Arial, sans-serif`;
+    spaced(x, label, px, py, 3);
+    x.fillStyle = C.ink;
+    const size = fitFont(x, String(value), colWidth - 40, 600, 34, `Georgia, 'Times New Roman', serif`);
+    x.font = `600 ${size}px Georgia, 'Times New Roman', serif`;
+    x.fillText(String(value), px, py + 46);
+  });
+
+  // ---- verification badge ------------------------------------------------
+  const badgeY = 1000;
+  const badgeText = 'VERIFIED · APPROVED';
+  x.font = `700 25px 'Helvetica Neue', Arial, sans-serif`;
+  const badgeWidth = spacedWidth(x, badgeText, 4) + 128;
+  const badge = x.createLinearGradient(110, badgeY, 110 + badgeWidth, badgeY + 62);
+  badge.addColorStop(0, C.emerald); badge.addColorStop(1, C.emeraldSoft);
+  x.fillStyle = badge;
+  roundRectPath(x, 110, badgeY, badgeWidth, 62, 31); x.fill();
+  x.strokeStyle = C.gold; x.lineWidth = 2.5;
+  roundRectPath(x, 110, badgeY, badgeWidth, 62, 31); x.stroke();
+  x.fillStyle = C.gold; x.font = `700 27px 'Helvetica Neue', Arial, sans-serif`;
+  x.fillText('✓', 136, badgeY + 42);
+  x.fillStyle = C.champagne; x.font = `700 24px 'Helvetica Neue', Arial, sans-serif`;
+  spaced(x, badgeText, 172, badgeY + 41, 4);
+
+  x.fillStyle = C.muted; x.font = `400 21px 'Helvetica Neue', Arial, sans-serif`;
+  const approvedOn = cardDate(data.approved_at);
+  x.fillText(approvedOn ? `Committee verified on ${approvedOn}` : 'Committee verified', 110, badgeY + 108);
+
+  // ---- footer ------------------------------------------------------------
+  x.fillStyle = C.ink; x.font = `600 26px Georgia, serif`;
+  const venue = [ev.event_venue, ev.venue_address].filter(Boolean).join(' · ')
+    || 'Venue will be announced by the organizing committee';
+  const venueSize = fitFont(x, venue, CARD_SPLIT - 240, 600, 26, 'Georgia, serif');
+  x.font = `600 ${venueSize}px Georgia, serif`;
+  x.fillText(venue, 110, 1330);
+  x.fillStyle = C.muted; x.font = `400 21px 'Helvetica Neue', Arial, sans-serif`;
+  x.fillText('Present this pass at the entrance · Keep it on your phone or print it', 110, 1372);
+
+  // ---- perforation + stub ------------------------------------------------
+  x.save();
+  x.strokeStyle = 'rgba(212,175,55,0.65)'; x.lineWidth = 3; x.setLineDash([18, 16]);
+  x.beginPath(); x.moveTo(CARD_SPLIT, 44); x.lineTo(CARD_SPLIT, CARD_H - 44); x.stroke();
+  x.setLineDash([]);
+  x.restore();
+
+  const stubCenter = CARD_SPLIT + CARD_STUB / 2;
   x.textAlign = 'center';
-  x.fillStyle = ink; x.font = '600 29px Georgia, serif';
-  if(x.measureText(line).width > W - 320){ x.font = '600 22px Georgia, serif'; }
-  x.fillText(line, W/2, 1046);
-  x.fillStyle = muted; x.font = '400 23px Arial, Helvetica, sans-serif';
-  x.fillText('Present this card at the entrance  ·  Registration ID ' + data.registration_id, W/2, 1100);
+
+  x.fillStyle = C.gold; x.font = `600 22px 'Helvetica Neue', Arial, sans-serif`;
+  spaced(x, 'SEAT / SERIAL NO.', stubCenter - spacedWidth(x, 'SEAT / SERIAL NO.', 5) / 2, 152, 5);
+
+  const seat = String(data.seat_number || student.seat_number || '—');
+  x.fillStyle = C.ivory;
+  const seatSize = fitFont(x, seat, CARD_STUB - 150, 700, 190, 'Georgia, serif');
+  x.font = `700 ${seatSize}px Georgia, 'Times New Roman', serif`;
+  x.fillText(seat, stubCenter, 340);
+
+  x.strokeStyle = 'rgba(241,227,184,0.35)'; x.lineWidth = 2;
+  x.beginPath(); x.moveTo(CARD_SPLIT + 70, 400); x.lineTo(CARD_W - 70, 400); x.stroke();
+
+  x.fillStyle = C.champagne; x.font = `600 18px 'Helvetica Neue', Arial, sans-serif`;
+  spaced(x, 'REGISTRATION ID', stubCenter - spacedWidth(x, 'REGISTRATION ID', 4) / 2, 462, 4);
+  const regId = String(data.registration_id || '');
+  x.fillStyle = C.ivory;
+  const regSize = fitFont(x, regId, CARD_STUB - 140, 700, 34, `'Courier New', monospace`);
+  x.font = `700 ${regSize}px 'Courier New', monospace`;
+  x.fillText(regId, stubCenter, 512);
+
+  // QR tile
+  const qrSize = 330, qrX = stubCenter - qrSize / 2, qrY = 590;
+  x.fillStyle = '#FFFFFF';
+  roundRectPath(x, qrX, qrY, qrSize, qrSize, 22); x.fill();
+  if(qr){
+    const pad = 22;
+    x.drawImage(qr, qrX + pad, qrY + pad, qrSize - pad * 2, qrSize - pad * 2);
+  } else {
+    x.fillStyle = C.muted; x.font = `400 18px 'Helvetica Neue', Arial, sans-serif`;
+    x.fillText('QR unavailable', stubCenter, qrY + qrSize / 2);
+  }
+
+  x.fillStyle = C.champagne; x.font = `600 19px 'Helvetica Neue', Arial, sans-serif`;
+  spaced(x, 'SCAN AT ENTRANCE', stubCenter - spacedWidth(x, 'SCAN AT ENTRANCE', 4) / 2, qrY + qrSize + 62, 4);
+
+  // decorative barcode strip
+  x.fillStyle = 'rgba(241,227,184,0.55)';
+  let bx = CARD_SPLIT + 96;
+  const bars = [3,1,2,1,4,1,2,3,1,1,3,2,1,4,1,2,1,3,2,1,1,4,2,1,3,1,2,1,3,2,1,1,3,2,1,4,1,2,1,3];
+  for(const width of bars){
+    x.fillRect(bx, 1290, width * 4, 70);
+    bx += width * 4 + 8;
+    if(bx > CARD_W - 80) break;
+  }
+  x.fillStyle = 'rgba(241,227,184,0.75)'; x.font = `500 17px 'Courier New', monospace`;
+  x.fillText(String(student.registration_number || ''), stubCenter, 1400);
+
+  // ---- torn-ticket notches ----------------------------------------------
+  x.globalCompositeOperation = 'destination-out';
+  x.beginPath(); x.arc(CARD_SPLIT, 0, 34, 0, Math.PI * 2); x.fill();
+  x.beginPath(); x.arc(CARD_SPLIT, CARD_H, 34, 0, Math.PI * 2); x.fill();
+  x.globalCompositeOperation = 'source-over';
+  x.restore();   // end clip
+
+  // ---- gold frame on top of everything ----------------------------------
+  x.beginPath(); roundRectPath(x, 5, 5, CARD_W - 10, CARD_H - 10, radius - 4);
+  x.strokeStyle = C.gold; x.lineWidth = 7; x.stroke();
+  x.beginPath(); roundRectPath(x, 20, 20, CARD_W - 40, CARD_H - 40, radius - 12);
+  x.strokeStyle = 'rgba(212,175,55,0.35)'; x.lineWidth = 2; x.stroke();
+
   return canvas;
+}
+
+function cardBlob(canvas){
+  return new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+}
+
+async function invitationCanvas(regno){
+  const data = await api('/api/student/card/' + encodeURIComponent(regno));
+  const canvas = await buildCardCanvas(data);
+  return { canvas, data };
+}
+
+function cardFileName(regno, seat){
+  const safeSeat = String(seat || '').replace(/[^A-Za-z0-9-]/g, '');
+  return `Farewell-Boarding-Pass-${regno.replace(/[^A-Za-z0-9-]/g, '-')}${safeSeat ? '-' + safeSeat : ''}.png`;
 }
 
 async function downloadInvitation(){
   const regno = portalRegno();
   if(!regno) return;
   try{
-    const data = await api('/api/student/card/' + encodeURIComponent(regno));
-    const canvas = cardCanvas(data);
-    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
+    const { canvas, data } = await invitationCanvas(regno);
+    const blob = await cardBlob(canvas);
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'farewell-invitation-' + regno.replace(/[^A-Za-z0-9-]/g, '-') + '.png';
+    link.download = cardFileName(regno, data.seat_number);
     document.body.appendChild(link); link.click(); link.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 5000);
-    toast('Invitation card downloaded');
+    setTimeout(() => URL.revokeObjectURL(url), 6000);
+    toast('Invitation boarding pass downloaded');
+  }catch(e){ toast(e.message); }
+}
+
+async function printInvitation(){
+  const regno = portalRegno();
+  if(!regno) return;
+  try{
+    const { canvas } = await invitationCanvas(regno);
+    const blob = await cardBlob(canvas);
+    const url = URL.createObjectURL(blob);
+    const opened = window.open(url, '_blank');
+    if(!opened){ toast('Allow pop-ups to print, or use the PNG download'); return; }
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
   }catch(e){ toast(e.message); }
 }
 
@@ -351,5 +583,5 @@ function rejectProfile(id){
 }
 
 loadPublic();
-if(location.pathname.replace(/\/+$/,'').toLowerCase().endsWith('/admin')){showAdmin()}
+const entryPath=location.pathname.replace(/\/+$/,'').toLowerCase();if(entryPath.endsWith('/admin')||entryPath.endsWith('/committee')){showAdmin()}
 </script></body></html>
